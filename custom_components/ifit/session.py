@@ -73,6 +73,16 @@ class SessionTracker:
         """Whether a workout is in progress."""
         return self._session is not None
 
+    def current(self) -> dict[str, Any] | None:
+        """The workout in progress: start, distance and duration so far."""
+        if self._session is None:
+            return None
+        return {
+            "start": self._session.start.isoformat(),
+            "distance_km": round(self._session.distance_km, 3),
+            "duration_s": round(self._session.duration_s),
+        }
+
     def update(
         self,
         now: datetime,

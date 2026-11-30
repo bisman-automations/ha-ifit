@@ -106,6 +106,21 @@ entry (it shows a migration error) and add the treadmill again as above.
 
 Speed, incline, distance and belt are unavailable while the treadmill is off.
 
+## Treadmill dashboard
+
+The integration adds a **Treadmill** page to the sidebar, for every user:
+
+- **Live:** whether the treadmill is on, its speed, incline and heart rate,
+  and the time and distance of the workout in progress.
+- **Totals** for this week, this month, this year and all time: workouts,
+  distance, time and climb.
+- **Last 4 weeks:** distance per day.
+- **Workouts:** the 20 most recent. Select one to see its speed and incline
+  over time.
+
+Distances and speeds follow your Home Assistant unit system (kilometres or
+miles). With more than one treadmill, pick one at the top.
+
 ## Workouts
 
 A workout starts when the belt starts moving and ends once the belt has been

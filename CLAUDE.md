@@ -20,12 +20,22 @@ Health. Read this before changing anything.
   - `session.py`: `SessionTracker`, pure logic that turns telemetry into
     workouts (idle timeout, samples, elevation gain).
   - `services.py`: the `ifit.get_sessions` action (response only).
+  - `websocket.py`: `ifit/overview` (live entities, workout in progress,
+    totals, daily distance, recent workouts) and `ifit/session` (one workout
+    with samples), for the panel. `stats.py` holds the pure totals and daily
+    distance logic; `helpers.py` the loaded-entries and entity-ID lookups
+    shared with `services.py`.
+  - `panel.py` + `frontend/ifit-treadmill-panel.js`: the Treadmill sidebar
+    panel (plain web component, no build step, visible to every user,
+    read-only). Registered only when the frontend is loaded.
   - `config_flow.py`: user step listens for consoles (`discover_consoles`),
     picker when several, manual IP step, reconfigure. Unique ID is the host.
   - `sensor.py`, `binary_sensor.py`, `entity.py`, `diagnostics.py`. Entity
     unique IDs are `<entry_id>_<key>` (the host can change).
 - `tests/`: pytest. `conftest.py` replaces the listener with `FakeListener`
   (`send()` pretends the console broadcast) and discovery with a mock.
+  `test_panel_frontend.mjs` runs the panel in Node with a fake `hass`
+  (`node --test tests/*.mjs`).
 - `README.md` is user documentation; `CHANGELOG.md` is the release history.
 
 ## Checks
@@ -38,8 +48,10 @@ The shared checks below.
   (bisman-automations/python-ifit-console). Don't parse broadcast lines
   here; change the library and bump the pin in `manifest.json`,
   `requirements_test.txt` and `requirements_test_min.txt` together.
-- Read-only: never add entities or actions that change speed, incline, or
-  start or stop the belt, and never send anything to QZ Companion.
+- Read-only: never add entities, actions or panel controls that change
+  speed, incline, or start or stop the belt, and never send anything to QZ
+  Companion.
+- The panel escapes every value it puts into HTML (`esc`).
 - `ifit.get_sessions` is the contract with the Treadmill Healthlink app. Its
   response keys (`treadmills[].entry_id/name/receiving/entities{speed,
   incline,heart_rate,distance,receiving}/sessions[]`, session `id/start/end/

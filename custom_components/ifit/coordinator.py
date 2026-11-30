@@ -61,6 +61,11 @@ class IFitCoordinator:
         )
 
     @property
+    def active_session(self) -> dict[str, Any] | None:
+        """The workout in progress, if any."""
+        return self._tracker.current()
+
+    @property
     def receiving(self) -> bool:
         """Whether the console has broadcast recently (it is on)."""
         return self._receiving

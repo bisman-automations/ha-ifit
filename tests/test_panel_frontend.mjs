@@ -1,0 +1,166 @@
+// Tests for the Treadmill sidebar panel (custom_components/ifit/frontend).
+//
+// The panel is a plain web component; it runs in Node with a tiny stand-in
+// for HTMLElement. Home Assistant is a fake `hass`.
+//
+// Run with: node --test tests/*.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.HTMLElement = class {
+  attachShadow() {
+    this.shadowRoot = {
+      innerHTML: "",
+      getElementById: () => null,
+      addEventListener() {},
+    };
+    return this.shadowRoot;
+  }
+};
+
+const { IFitTreadmillPanel, esc, units, duration, dailyChart, sessionChart } = await import(
+  "../custom_components/ifit/frontend/ifit-treadmill-panel.js"
+);
+
+const OVERVIEW = {
+  treadmills: [
+    {
+      entry_id: "entry1",
+      name: 'Basement <b>"tread"</b>',
+      receiving: true,
+      entities: {
+        speed: "sensor.treadmill_speed",
+        incline: "sensor.treadmill_incline",
+        heart_rate: "sensor.treadmill_heart_rate",
+        distance: "sensor.treadmill_session_distance",
+        receiving: "binary_sensor.treadmill_connectivity",
+      },
+      active: { start: new Date(Date.now() - 65_000).toISOString(), distance_km: 0.12, duration_s: 65 },
+      totals: {
+        week: { workouts: 2, distance_km: 3.5, duration_s: 1800, elevation_gain_m: 20 },
+        month: { workouts: 2, distance_km: 3.5, duration_s: 1800, elevation_gain_m: 20 },
+        year: { workouts: 5, distance_km: 10, duration_s: 6000, elevation_gain_m: 50 },
+        all: { workouts: 1, distance_km: 12, duration_s: 7000, elevation_gain_m: 60 },
+      },
+      daily: Array.from({ length: 28 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, distance_km: i % 3 }) ),
+      recent: [
+        {
+          id: "s1",
+          start: "2026-11-26T12:00:00+00:00",
+          end: "2026-11-26T12:30:00+00:00",
+          duration_s: 1800,
+          distance_km: 3.0,
+          avg_speed_kph: 6.0,
+          max_speed_kph: 8.0,
+          elevation_gain_m: 15,
+        },
+      ],
+    },
+  ],
+};
+
+function fakeHass({ imperial = false, receiving = "on" } = {}) {
+  const calls = [];
+  return {
+    calls,
+    config: { unit_system: { length: imperial ? "mi" : "km" } },
+    states: {
+      "sensor.treadmill_speed": { state: "8.0" },
+      "sensor.treadmill_incline": { state: "2.5" },
+      "sensor.treadmill_heart_rate": { state: "unavailable" },
+      "binary_sensor.treadmill_connectivity": { state: receiving },
+    },
+    connection: { subscribeEvents: () => Promise.resolve(() => {}) },
+    callWS: async (msg) => {
+      calls.push(msg);
+      if (msg.type === "ifit/overview") return OVERVIEW;
+      if (msg.type === "ifit/session") return { id: msg.session_id, samples: [[0, 6, 1, 0], [10, 7, 2, 0.02], [20, 8, 0, 0.04]] };
+      throw new Error("unknown");
+    },
+  };
+}
+
+async function panelWith(hass) {
+  const panel = new IFitTreadmillPanel();
+  panel.hass = hass;
+  await new Promise((r) => setTimeout(r, 0));
+  return panel;
+}
+
+test("escapes text", () => {
+  assert.equal(esc('<a href="x">&\''), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
+});
+
+test("durations", () => {
+  assert.equal(duration(65), "1:05");
+  assert.equal(duration(3725), "1:02:05");
+  assert.equal(duration(-3), "0:00");
+});
+
+test("units follow Home Assistant", () => {
+  const metric = units({ config: { unit_system: { length: "km" } } });
+  const imperial = units({ config: { unit_system: { length: "mi" } } });
+  assert.equal(metric.distance(1.609344), "1.61 km");
+  assert.equal(imperial.distance(1.609344), "1.00 mi");
+  assert.equal(imperial.speed(16.09344), "10.0 mph");
+  assert.equal(imperial.climb(3.048), "10 ft");
+  assert.equal(metric.speed(null), "–");
+});
+
+test("renders live readings, totals, chart and workouts", async () => {
+  const panel = await panelWith(fakeHass());
+  const html = panel.renderBody();
+  assert.match(html, /8\.0 km\/h/);
+  assert.match(html, /2\.5 %/);
+  assert.match(html, /Workout in progress/);
+  assert.match(html, /This week/);
+  assert.match(html, /2 workouts/);
+  assert.match(html, /1 workout ·/);
+  assert.match(html, /<svg class="chart bars"/);
+  assert.match(html, /data-action="workout" data-id="s1"/);
+  // Heart rate unavailable shows a dash, not "NaN".
+  assert.doesNotMatch(html, /NaN/);
+  // The treadmill's name is escaped.
+  assert.match(html, /Basement &lt;b&gt;&quot;tread&quot;&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /<b>"tread"<\/b>/);
+});
+
+test("off treadmill says so", async () => {
+  const panel = await panelWith(fakeHass({ receiving: "off" }));
+  const html = panel.renderBody();
+  assert.match(html, /status ">Off/);
+  assert.match(html, /QZ Companion/);
+});
+
+test("imperial units", async () => {
+  const panel = await panelWith(fakeHass({ imperial: true }));
+  const html = panel.renderBody();
+  assert.match(html, /mph/);
+  assert.match(html, / mi</);
+  assert.doesNotMatch(html, /km\/h/);
+});
+
+test("opening a workout loads and draws it", async () => {
+  const hass = fakeHass();
+  const panel = await panelWith(hass);
+  await panel._toggleWorkout("s1");
+  const html = panel.renderBody();
+  assert.ok(hass.calls.some((c) => c.type === "ifit/session" && c.session_id === "s1" && c.entry_id === "entry1"));
+  assert.match(html, /<svg class="chart workout"/);
+  assert.match(html, /Top speed 8\.0 km\/h/);
+  await panel._toggleWorkout("s1");
+  assert.doesNotMatch(panel.renderBody(), /chart workout/);
+});
+
+test("charts handle empty data", () => {
+  const u = units({});
+  assert.equal(dailyChart([], u), "");
+  assert.match(sessionChart([[0, 1, 0, 0]], u), /Not enough samples/);
+});
+
+test("no treadmills", async () => {
+  const hass = fakeHass();
+  hass.callWS = async () => ({ treadmills: [] });
+  const panel = await panelWith(hass);
+  assert.match(panel.renderBody(), /No treadmill is set up/);
+});

@@ -15,9 +15,11 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
+from . import websocket
 from .const import DOMAIN, LOGGER
 from .coordinator import STORAGE_VERSION, IFitCoordinator
 from .data import IFitData
+from .panel import async_register_panel
 from .services import async_setup_services
 
 if TYPE_CHECKING:
@@ -32,8 +34,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa: ARG001 Unused function argument: `config`
-    """Register the integration's actions."""
+    """Register the integration's actions, websocket commands and panel."""
     async_setup_services(hass)
+    websocket.async_register(hass)
+    await async_register_panel(hass)
     return True
 
 
