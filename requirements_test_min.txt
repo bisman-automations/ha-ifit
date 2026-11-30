@@ -1,0 +1,8 @@
+# The oldest Home Assistant this integration supports (hacs.json: 2026.7.0).
+# pytest-homeassistant-custom-component 0.13.348 is Home Assistant 2026.7.4,
+# the newest harness release of that month. It needs Python 3.14 (CI
+# python-min). Raise this together with hacs.json; see CLAUDE.md.
+pytest-homeassistant-custom-component==0.13.348
+# Test-only libraries, pinned to what that Home Assistant expected, go below.
+# The integration's protocol library. Keep in step with manifest.json.
+ifit-ble==0.1.0

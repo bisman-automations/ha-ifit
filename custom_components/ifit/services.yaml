@@ -1,0 +1,9 @@
+get_sessions:
+  fields:
+    since:
+      selector:
+        datetime:
+    include_samples:
+      default: true
+      selector:
+        boolean:

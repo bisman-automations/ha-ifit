@@ -1,21 +1,38 @@
-# artifacts
-__pycache__
-.pytest*
-*.egg-info
-*/build/*
-*/dist/*
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
 
+# Virtual environments
+.venv/
+venv/
+env/
 
-# misc
+# Test, lint and type-check caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
-.vscode
+.coverage.*
+htmlcov/
 coverage.xml
-.ruff_cache
 
+# Node (panel tests)
+node_modules/
 
-# Home Assistant configuration
+# Secrets and local settings
+.env
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local Home Assistant config used for manual testing (scripts/develop);
+# the starter configuration.yaml is kept.
 config/*
 !config/configuration.yaml
-
-# Local virtualenv
-.venv/

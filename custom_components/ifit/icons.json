@@ -12,6 +12,19 @@
       "incline": {
         "default": "mdi:slope-uphill"
       }
+    },
+    "switch": {
+      "hold_connection": {
+        "default": "mdi:bluetooth-connect",
+        "state": {
+          "off": "mdi:bluetooth-off"
+        }
+      }
+    }
+  },
+  "services": {
+    "get_sessions": {
+      "service": "mdi:run-fast"
     }
   }
 }

@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from ifit_ble import IFitError, TreadmillState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ifit.const import DOMAIN
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .conftest import ADDRESS, FakeTreadmill, service_info
 
@@ -39,7 +39,10 @@ async def test_setup_without_treadmill_present(
     assert hass.states.get(BELT).state == STATE_UNAVAILABLE
     assert hass.states.get(CONNECTED).state == STATE_OFF
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, ADDRESS)})
+    (device,) = dr.async_entries_for_config_entry(
+        dr.async_get(hass), mock_config_entry.entry_id
+    )
+    assert (DOMAIN, ADDRESS) in device.identifiers
     assert device.manufacturer == "iFIT"
     assert device.model == "Proform Carbon TLS"
 

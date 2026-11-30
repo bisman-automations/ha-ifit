@@ -1,10 +1,21 @@
 # Changelog
 
-## 0.1.0
+All notable changes to this project are documented in this file.
 
-First release.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-- Bluetooth discovery of iFIT treadmills (`I_TL…` / `I_IT…`), with model selection checked against live data during setup.
-- Speed, incline, session distance, belt running and connectivity entities.
-- Reconfigure to change the treadmill model.
-- Read-only: never changes speed or incline, never starts or stops the belt.
+## [0.1.0] - 2026-11-30
+
+### Added
+
+- Bluetooth discovery of iFIT treadmills (ProForm, NordicTrack, Freemotion) that advertise as `I_TL…` or `I_IT…`.
+- Model selection during setup, checked against live data from the treadmill; Reconfigure to change it.
+- Speed, Incline, Session distance, Belt and Connectivity entities.
+- Workouts: a workout starts when the belt moves and ends once it has been stopped for two minutes, or when the treadmill disconnects. The last 100 are kept.
+- `ifit_workout_finished` event with each workout's start, end, duration, distance, average and top speed, and elevation gain.
+- **Get workouts** action (`ifit.get_sessions`), returning recorded workouts with a sample every 10 seconds, for the iFIT Health app to save to Apple Health.
+- Hold connection switch, to let another app (the iFIT Health app, the iFIT app) connect to the treadmill.
+- Read-only by design: never changes speed or incline, and never starts or stops the belt.
+
+[0.1.0]: https://github.com/bisman-automations/ha-ifit/releases/tag/v0.1.0

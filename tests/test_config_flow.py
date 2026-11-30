@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from ifit_ble import IFitError
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.ifit.const import CONF_MODEL, DOMAIN
 from homeassistant.config_entries import SOURCE_BLUETOOTH, SOURCE_USER
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from ifit_ble import IFitError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-from custom_components.ifit.const import CONF_MODEL, DOMAIN
 
 from .conftest import ADDRESS, MODEL, FakeTreadmill, service_info
 

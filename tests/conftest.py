@@ -6,10 +6,10 @@ from collections.abc import Callable, Generator
 from typing import Any
 from unittest.mock import patch
 
-import pytest
 from bleak.backends.device import BLEDevice
 from habluetooth import BluetoothServiceInfoBleak
 from ifit_ble import TreadmillProfile, TreadmillState
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ifit.const import CONF_MODEL, DOMAIN

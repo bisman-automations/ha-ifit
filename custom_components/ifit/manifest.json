@@ -11,14 +11,19 @@
       "local_name": "I_IT*"
     }
   ],
-  "categories": ["health_wellbeing"],
-  "codeowners": ["@donavanbecker"],
+  "codeowners": [
+    "@donavanbecker"
+  ],
   "config_flow": true,
-  "dependencies": ["bluetooth_adapters"],
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
   "documentation": "https://github.com/bisman-automations/ha-ifit",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/bisman-automations/ha-ifit/issues",
-  "requirements": ["ifit-ble==0.1.0"],
+  "requirements": [
+    "ifit-ble==0.1.0"
+  ],
   "version": "0.1.0"
 }

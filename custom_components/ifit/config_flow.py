@@ -6,7 +6,9 @@ import asyncio
 import contextlib
 from typing import Any
 
+from ifit_ble import PROFILES, IFitError, IFitTreadmill, is_ifit_treadmill
 import voluptuous as vol
+
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
@@ -16,7 +18,6 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
-from ifit_ble import PROFILES, IFitError, IFitTreadmill, is_ifit_treadmill
 
 from .const import CONF_MODEL, DOMAIN, LOGGER, TELEMETRY_TIMEOUT
 
