@@ -1,0 +1,60 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choose the treadmill. It must be switched on and close enough to a Bluetooth adapter or proxy.",
+        "data": {
+          "address": "Treadmill"
+        }
+      },
+      "model": {
+        "description": "Choose the exact model of {name}. The connection handshake is different for each model and firmware. Home Assistant will connect and wait for live data to check the choice. Close the iFIT phone app first: only one app can connect at a time.",
+        "data": {
+          "model": "Model"
+        },
+        "data_description": {
+          "model": "Check the sticker on the frame if you are not sure. Choose \"Other / not listed\" if your model is missing."
+        }
+      },
+      "reconfigure": {
+        "description": "Choose a different model. Home Assistant will connect and check it streams live data.",
+        "data": {
+          "model": "Model"
+        },
+        "data_description": {
+          "model": "Check the sticker on the frame if you are not sure."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect. Make sure the treadmill is on, in range, and not connected to the iFIT app or another device.",
+      "no_telemetry": "Connected, but the treadmill sent no data with this model. Try a model with a similar name or firmware version.",
+      "unknown": "Unexpected error, see the logs."
+    },
+    "abort": {
+      "already_configured": "This treadmill is already set up.",
+      "no_devices_found": "No iFIT treadmill found. Switch it on and make sure it is close to a Bluetooth adapter or proxy.",
+      "not_connectable": "This treadmill was only seen by a passive Bluetooth adapter. It needs an adapter or proxy that can connect.",
+      "reconfigure_successful": "The model was changed."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "running": {
+        "name": "Belt"
+      }
+    },
+    "sensor": {
+      "speed": {
+        "name": "Speed"
+      },
+      "incline": {
+        "name": "Incline"
+      },
+      "session_distance": {
+        "name": "Session distance"
+      }
+    }
+  }
+}

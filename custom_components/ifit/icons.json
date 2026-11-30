@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "running": {
+        "default": "mdi:run",
+        "state": {
+          "off": "mdi:human-handsdown"
+        }
+      }
+    },
+    "sensor": {
+      "incline": {
+        "default": "mdi:slope-uphill"
+      }
+    }
+  }
+}
