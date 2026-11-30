@@ -65,7 +65,7 @@
   "services": {
     "get_sessions": {
       "name": "Get workouts",
-      "description": "Returns the workouts recorded on each treadmill, newest first. Used by the iFIT Health iOS app to save them to Apple Health.",
+      "description": "Returns the workouts recorded on each treadmill, newest first. Used by the Treadmill Healthlink iOS app to save them to Apple Health.",
       "fields": {
         "since": {
           "name": "Since",

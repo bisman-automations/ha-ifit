@@ -2,8 +2,8 @@
 
 Home Assistant custom integration (`ifit`), installed through HACS. It reads
 live speed, incline and distance from iFIT (ProForm, NordicTrack, Freemotion)
-treadmills over Bluetooth, records workouts, and serves them to the iFIT
-Health iOS app (bisman-automations/ifit-health) for Apple Health. Read this
+treadmills over Bluetooth, records workouts, and serves them to the Treadmill Healthlink
+iOS app (bisman-automations/ifit-health) for Apple Health. Read this
 before changing anything.
 
 ## Layout
@@ -42,7 +42,7 @@ installed Home Assistant's manifests the same way.
   start or stop the belt.
 - The treadmill takes one BLE connection. The Hold connection switch (stored
   in the entry's options, not a reload) is how other apps get it.
-- `ifit.get_sessions` is the contract with the iFIT Health app. Its response
+- `ifit.get_sessions` is the contract with the Treadmill Healthlink app. Its response
   keys (`treadmills[].entry_id/name/model/connected/hold_connection/
   hold_connection_entity_id/sessions[]`, session `id/start/end/duration_s/
   distance_km/avg_speed_kph/max_speed_kph/elevation_gain_m/samples`) are

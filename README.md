@@ -13,7 +13,7 @@
 
 Live speed, incline and distance from iFIT treadmills (ProForm, NordicTrack,
 Freemotion) in Home Assistant, over Bluetooth, with no cloud and no iFIT
-account. It records each workout, so the [iFIT Health](https://github.com/bisman-automations/ifit-health)
+account. It records each workout, so the [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health)
 app can save them to Apple Health.
 
 **Read-only by design.** This integration never changes speed or incline,
@@ -90,7 +90,7 @@ To change the model later, open the integration's menu and choose **Reconfigure*
 | Session distance | Distance covered since the treadmill connected, worked out from belt speed. Resets each time it connects. |
 | Belt | Running binary sensor, on while the belt moves. |
 | Connectivity | Diagnostic: on while Home Assistant is connected. It stays available while the treadmill is off, so it also works as "treadmill is switched on". |
-| Hold connection | Configuration switch, on by default. Turn it off and Home Assistant disconnects and leaves the treadmill alone, so another app can connect. The iFIT Health app does this for you during a live workout. |
+| Hold connection | Configuration switch, on by default. Turn it off and Home Assistant disconnects and leaves the treadmill alone, so another app can connect. The Treadmill Healthlink app does this for you during a live workout. |
 
 Speed, incline, distance and belt are unavailable while the treadmill is off.
 
@@ -112,7 +112,7 @@ speed, incline and distance every 10 seconds.
 
 ### Apple Health
 
-The [iFIT Health](https://github.com/bisman-automations/ifit-health) iOS and
+The [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health) iOS and
 Apple Watch app reads workouts from this action and saves them to Apple
 Health. It can also run a live workout, with heart rate from your Apple
 Watch, by switching off **Hold connection** while it is connected.
@@ -123,7 +123,7 @@ Watch, by switching off **Hold connection** while it is connected.
   iFIT app on your phone or tablet, turn off **Hold connection** first (the
   touchscreen console itself is not affected).
 - **Apple Health:** Home Assistant cannot write to Apple Health itself; use the
-  iFIT Health app (above).
+  Treadmill Healthlink app (above).
 - **Supported models** are listed in the setup dropdown: 60 at the moment,
   including *Other / not listed*. If yours works with *Other* or with a
   similarly named model, please open an issue saying which one, so it can be

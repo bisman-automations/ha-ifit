@@ -39,8 +39,8 @@ class IFitHoldConnectionSwitch(IFitEntity, SwitchEntity):
     """
     On: Home Assistant connects whenever the treadmill is on.
 
-    Off: Home Assistant leaves the treadmill alone, so another app (the iFIT
-    Health app, the iFIT app) can connect to it.
+    Off: Home Assistant leaves the treadmill alone, so another app (the Treadmill Healthlink
+    app, the iFIT app) can connect to it.
     """
 
     @property
