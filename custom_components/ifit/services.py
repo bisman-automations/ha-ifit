@@ -69,18 +69,28 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 for s in coordinator.sessions
                 if since is None or dt_util.parse_datetime(s["end"]) > since  # type: ignore[operator]
             ]
+            entry_id = entry.entry_id
+
+            def entity_id(
+                platform: Platform, key: str, entry_id: str = entry_id
+            ) -> str | None:
+                return registry.async_get_entity_id(
+                    platform, DOMAIN, f"{entry_id}_{key}"
+                )
+
             treadmills.append(
                 {
-                    "entry_id": entry.entry_id,
+                    "entry_id": entry_id,
                     "name": entry.title,
-                    "model": coordinator.profile.key,
-                    "connected": coordinator.connected,
-                    "hold_connection": coordinator.hold_connection,
-                    "hold_connection_entity_id": registry.async_get_entity_id(
-                        Platform.SWITCH,
-                        DOMAIN,
-                        f"{coordinator.address}_hold_connection",
-                    ),
+                    "receiving": coordinator.receiving,
+                    # For live workouts in the app, which follows these entities.
+                    "entities": {
+                        "speed": entity_id(Platform.SENSOR, "speed"),
+                        "incline": entity_id(Platform.SENSOR, "incline"),
+                        "heart_rate": entity_id(Platform.SENSOR, "heart_rate"),
+                        "distance": entity_id(Platform.SENSOR, "session_distance"),
+                        "receiving": entity_id(Platform.BINARY_SENSOR, "connected"),
+                    },
                     "sessions": sessions,
                 }
             )

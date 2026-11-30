@@ -1,42 +1,42 @@
 {
   "config": {
-    "flow_title": "{name}",
     "step": {
       "user": {
-        "description": "Choose the treadmill. It must be switched on and close enough to a Bluetooth adapter or proxy.",
+        "title": "iFIT Treadmill",
+        "description": "The treadmill's console needs QZ Companion installed and running (see the README). Switch the treadmill on, then select Submit: Home Assistant listens for the console for 10 seconds."
+      },
+      "search": {
+        "description": "More than one console is broadcasting. Choose yours.",
         "data": {
-          "address": "Treadmill"
+          "host": "Console"
         }
       },
-      "model": {
-        "description": "Choose the exact model of {name}. The connection handshake is different for each model and firmware. Home Assistant will connect and wait for live data to check the choice. Close the iFIT phone app first: only one app can connect at a time.",
+      "manual": {
+        "description": "Enter the console's IP address (your router lists it). The treadmill must be on, with QZ Companion running; Home Assistant listens for it for 10 seconds.",
         "data": {
-          "model": "Model"
+          "host": "IP address"
         },
         "data_description": {
-          "model": "Check the sticker on the frame if you are not sure. Choose \"Other / not listed\" if your model is missing."
+          "host": "Give the console a fixed IP address in your router, so it doesn't change."
         }
       },
       "reconfigure": {
-        "description": "Choose a different model. Home Assistant will connect and check it streams live data.",
+        "description": "Change the console's IP address. The treadmill must be on, with QZ Companion running.",
         "data": {
-          "model": "Model"
-        },
-        "data_description": {
-          "model": "Check the sticker on the frame if you are not sure."
+          "host": "IP address"
         }
       }
     },
     "error": {
-      "cannot_connect": "Could not connect. Make sure the treadmill is on, in range, and not connected to the iFIT app or another device.",
-      "no_telemetry": "Connected, but the treadmill sent no data with this model. Try a model with a similar name or firmware version.",
-      "unknown": "Unexpected error, see the logs."
+      "no_consoles_found": "No console was heard. Check that the treadmill is on, QZ Companion is running, and Home Assistant is on the same network, or enter the IP address.",
+      "no_data": "Nothing was heard from that address. Check the IP address, that the treadmill is on and that QZ Companion is running.",
+      "cannot_listen": "Home Assistant couldn't open UDP port 8002. Another program may be using it.",
+      "already_configured": "Another entry already uses this IP address."
     },
     "abort": {
       "already_configured": "This treadmill is already set up.",
-      "no_devices_found": "No iFIT treadmill found. Switch it on and make sure it is close to a Bluetooth adapter or proxy.",
-      "not_connectable": "This treadmill was only seen by a passive Bluetooth adapter. It needs an adapter or proxy that can connect.",
-      "reconfigure_successful": "The model was changed."
+      "cannot_listen": "Home Assistant couldn't open UDP port 8002. Another program may be using it.",
+      "reconfigure_successful": "The IP address was changed."
     }
   },
   "entity": {
@@ -52,14 +52,17 @@
       "incline": {
         "name": "Incline"
       },
+      "heart_rate": {
+        "name": "Heart rate"
+      },
       "session_distance": {
         "name": "Session distance"
       }
-    },
-    "switch": {
-      "hold_connection": {
-        "name": "Hold connection"
-      }
+    }
+  },
+  "exceptions": {
+    "cannot_listen": {
+      "message": "Couldn't listen on UDP port 8002: {error}"
     }
   },
   "services": {

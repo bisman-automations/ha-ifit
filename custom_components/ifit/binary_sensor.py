@@ -1,4 +1,4 @@
-"""Belt running and connection binary sensors."""
+"""Belt and receiving binary sensors."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ RUNNING = BinarySensorEntityDescription(
     translation_key="running",
     device_class=BinarySensorDeviceClass.RUNNING,
 )
-CONNECTED = BinarySensorEntityDescription(
+RECEIVING = BinarySensorEntityDescription(
     key="connected",
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
     entity_category=EntityCategory.DIAGNOSTIC,
@@ -43,7 +43,7 @@ async def async_setup_entry(
     async_add_entities(
         [
             IFitRunningSensor(coordinator, RUNNING),
-            IFitConnectedSensor(coordinator, CONNECTED),
+            IFitReceivingSensor(coordinator, RECEIVING),
         ]
     )
 
@@ -54,13 +54,13 @@ class IFitRunningSensor(IFitEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         """Return whether the belt is moving."""
-        state = self.coordinator.state
-        return None if state is None else state.speed_kph > 0
+        speed = self.coordinator.state.speed_kph
+        return None if speed is None else speed > 0
 
 
-class IFitConnectedSensor(IFitEntity, BinarySensorEntity):
+class IFitReceivingSensor(IFitEntity, BinarySensorEntity):
     """
-    On while Home Assistant holds a connection to the treadmill.
+    On while the console is broadcasting.
 
     Always available, so it doubles as a "treadmill is switched on" signal.
     """
@@ -72,5 +72,5 @@ class IFitConnectedSensor(IFitEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        """Return whether Home Assistant is connected."""
-        return self.coordinator.connected
+        """Return whether data is arriving."""
+        return self.coordinator.receiving

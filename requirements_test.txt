@@ -8,4 +8,4 @@ ruff==0.17.4
 # manifest.json) go below.
 # The integration's protocol library: the harness does not install
 # manifest.json requirements. Keep in step with manifest.json.
-ifit-ble==0.1.0
+ifit-console==0.2.0

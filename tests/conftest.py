@@ -3,89 +3,54 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Generator
-from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
-from bleak.backends.device import BLEDevice
-from habluetooth import BluetoothServiceInfoBleak
-from ifit_ble import TreadmillProfile, TreadmillState
+from ifit_console import Reading, ReadingKind
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ifit.const import CONF_MODEL, DOMAIN
+from custom_components.ifit.const import DOMAIN
 
-ADDRESS = "AA:BB:CC:DD:EE:FF"
-MODEL = "proform_treadmill_carbon_tls"
-
-
-def service_info(
-    name: str = "I_TL", address: str = ADDRESS, connectable: bool = True
-) -> BluetoothServiceInfoBleak:
-    """Build a Bluetooth advertisement for a treadmill."""
-    return BluetoothServiceInfoBleak(
-        name=name,
-        address=address,
-        rssi=-60,
-        manufacturer_data={},
-        service_data={},
-        service_uuids=[],
-        source="local",
-        device=BLEDevice(address, name, {}),
-        advertisement=None,
-        connectable=connectable,
-        time=0,
-        tx_power=None,
-    )
+HOST = "192.0.2.10"  # documentation address, not a real console
 
 
-class FakeTreadmill:
-    """Stands in for ifit_ble.IFitTreadmill."""
+class FakeListener:
+    """Stands in for ifit_console.IFitConsoleListener."""
 
-    instances: list[FakeTreadmill] = []
-    connect_error: Exception | None = None
-    sends_telemetry = True
+    instances: list[FakeListener] = []
+    start_error: OSError | None = None
 
-    def __init__(self, device: BLEDevice, profile: TreadmillProfile) -> None:
-        self.address = device.address
-        self.profile = profile
-        self.is_connected = False
-        self.state: TreadmillState | None = None
-        self.distance_km = 0.0
-        self._callbacks: list[Callable[[], None]] = []
-        FakeTreadmill.instances.append(self)
+    def __init__(
+        self, callback: Callable[[str, list[Reading]], None], **_: object
+    ) -> None:
+        self.callback = callback
+        self.listening = False
+        FakeListener.instances.append(self)
 
-    def register_callback(self, callback: Callable[[], None]) -> Callable[[], None]:
-        self._callbacks.append(callback)
-        return lambda: self._callbacks.remove(callback)
+    async def start(self) -> None:
+        if FakeListener.start_error:
+            raise FakeListener.start_error
+        self.listening = True
 
-    def set_ble_device(self, device: BLEDevice) -> None:
-        """Nothing to do."""
+    def stop(self) -> None:
+        self.listening = False
 
-    async def connect(self) -> None:
-        if FakeTreadmill.connect_error:
-            raise FakeTreadmill.connect_error
-        self.is_connected = True
-        if FakeTreadmill.sends_telemetry:
-            self.push(TreadmillState(speed_kph=8.0, incline_percent=2.5), 0.5)
-        else:
-            self._fire()
-
-    async def disconnect(self) -> None:
-        self.is_connected = False
-        self._fire()
-
-    def push(self, state: TreadmillState | None, distance: float) -> None:
-        self.state = state
-        self.distance_km = distance
-        self._fire()
-
-    def drop(self) -> None:
-        self.is_connected = False
-        self._fire()
-
-    def _fire(self) -> None:
-        for callback in list(self._callbacks):
-            callback()
+    def send(
+        self,
+        speed: float | None = None,
+        incline: float | None = None,
+        heart: float | None = None,
+        host: str = HOST,
+    ) -> None:
+        """Pretend the console broadcast these values."""
+        readings = []
+        if speed is not None:
+            readings.append(Reading(ReadingKind.SPEED, speed))
+        if incline is not None:
+            readings.append(Reading(ReadingKind.INCLINE, incline))
+        if heart is not None:
+            readings.append(Reading(ReadingKind.HEART_RATE, heart))
+        self.callback(host, readings)
 
 
 @pytest.fixture(autouse=True)
@@ -94,42 +59,31 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 
 @pytest.fixture(autouse=True)
-def fake_treadmill(mock_bluetooth: None) -> Generator[type[FakeTreadmill]]:
-    """Replace the BLE client everywhere it is used."""
-    FakeTreadmill.instances = []
-    FakeTreadmill.connect_error = None
-    FakeTreadmill.sends_telemetry = True
-    with (
-        patch("custom_components.ifit.config_flow.IFitTreadmill", FakeTreadmill),
-        patch("custom_components.ifit.coordinator.IFitTreadmill", FakeTreadmill),
-    ):
-        yield FakeTreadmill
+def fake_listener() -> Generator[type[FakeListener]]:
+    """Replace the UDP listener."""
+    FakeListener.instances = []
+    FakeListener.start_error = None
+    with patch("custom_components.ifit.coordinator.IFitConsoleListener", FakeListener):
+        yield FakeListener
+
+
+@pytest.fixture
+def mock_discover() -> Generator[AsyncMock]:
+    """Replace listening for consoles in the config flow."""
+    with patch(
+        "custom_components.ifit.config_flow.discover_consoles",
+        AsyncMock(return_value={HOST: [Reading(ReadingKind.SPEED, 0.0)]}),
+    ) as mock:
+        yield mock
 
 
 @pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
-    """A configured Carbon TLS."""
+    """A configured treadmill."""
     return MockConfigEntry(
         domain=DOMAIN,
-        title="Proform Carbon TLS",
-        unique_id=ADDRESS,
-        data={CONF_MODEL: MODEL},
+        title="Treadmill",
+        unique_id=HOST,
+        version=2,
+        data={"host": HOST},
     )
-
-
-@pytest.fixture
-def advertisements() -> Generator[list[Any]]:
-    """Capture the integration's Bluetooth callback so tests can advertise."""
-    callbacks: list[Any] = []
-
-    def register(
-        hass: Any, callback: Any, matcher: Any, mode: Any
-    ) -> Callable[[], None]:
-        callbacks.append(callback)
-        return lambda: callbacks.remove(callback)
-
-    with patch(
-        "custom_components.ifit.coordinator.bluetooth.async_register_callback",
-        side_effect=register,
-    ):
-        yield callbacks

@@ -1,54 +1,51 @@
 # iFIT Treadmill: notes for Claude and other coding agents
 
 Home Assistant custom integration (`ifit`), installed through HACS. It reads
-live speed, incline and distance from iFIT (ProForm, NordicTrack, Freemotion)
-treadmills over Bluetooth, records workouts, and serves them to the Treadmill Healthlink
-iOS app (bisman-automations/ifit-health) for Apple Health. Read this
-before changing anything.
+live speed, incline, heart rate and distance from iFIT touchscreen
+treadmills (ProForm, NordicTrack) over Wi-Fi, from the UDP broadcasts of
+QZ Companion running on the console, records workouts, and serves them to
+the Treadmill Healthlink iOS app (bisman-automations/ifit-health) for Apple
+Health. Read this before changing anything.
 
 ## Layout
 
 - `custom_components/ifit/`: the integration.
-  - `__init__.py`: setup, unload, and removing the stored workouts.
-  - `coordinator.py`: `IFitCoordinator`, push-based. Connects when the
-    treadmill advertises (unless Hold connection is off), feeds telemetry to
-    entities and to the session tracker, stores finished workouts and fires
-    `ifit_workout_finished`.
+  - `__init__.py`: setup (raises ConfigEntryNotReady if UDP 8002 can't be
+    opened), unload, removing stored workouts, and refusing 0.1.x
+    (Bluetooth, config entry version 1) entries.
+  - `coordinator.py`: `IFitCoordinator`. An `IFitConsoleListener` for the
+    entry's host plus a 1 s tick that integrates distance, feeds the
+    session tracker, and marks the console off after `STALE_AFTER` seconds
+    of silence. Stores finished workouts and fires `ifit_workout_finished`.
   - `session.py`: `SessionTracker`, pure logic that turns telemetry into
     workouts (idle timeout, samples, elevation gain).
   - `services.py`: the `ifit.get_sessions` action (response only).
-  - `config_flow.py`: Bluetooth discovery, user step, model step that
-    connects and waits for telemetry, reconfigure.
-  - `sensor.py`, `binary_sensor.py`, `switch.py`, `entity.py`, `diagnostics.py`.
-- `tests/`: pytest. `conftest.py` replaces `IFitTreadmill` with
-  `FakeTreadmill` and captures the Bluetooth callback so tests can advertise.
+  - `config_flow.py`: user step listens for consoles (`discover_consoles`),
+    picker when several, manual IP step, reconfigure. Unique ID is the host.
+  - `sensor.py`, `binary_sensor.py`, `entity.py`, `diagnostics.py`. Entity
+    unique IDs are `<entry_id>_<key>` (the host can change).
+- `tests/`: pytest. `conftest.py` replaces the listener with `FakeListener`
+  (`send()` pretends the console broadcast) and discovery with a mock.
 - `README.md` is user documentation; `CHANGELOG.md` is the release history.
 
 ## Checks
 
-The shared checks below. The tests import Home Assistant's Bluetooth stack,
-so CI installs the requirements of `bluetooth bluetooth_adapters usb esphome`
-(`core-requirements` in `test.yml`). Locally, install those from the
-installed Home Assistant's manifests the same way.
+The shared checks below.
 
 ## Conventions
 
-- All protocol code is in the `ifit-ble` library
-  (bisman-automations/python-ifit-ble, GPL-3.0, generated from
-  qdomyos-zwift). Don't parse frames here; change the library and bump the
-  pin in `manifest.json`, `requirements_test.txt` and
-  `requirements_test_min.txt` together.
+- All parsing is in the `ifit-console` library
+  (bisman-automations/python-ifit-console). Don't parse broadcast lines
+  here; change the library and bump the pin in `manifest.json`,
+  `requirements_test.txt` and `requirements_test_min.txt` together.
 - Read-only: never add entities or actions that change speed, incline, or
-  start or stop the belt.
-- The treadmill takes one BLE connection. The Hold connection switch (stored
-  in the entry's options, not a reload) is how other apps get it.
-- `ifit.get_sessions` is the contract with the Treadmill Healthlink app. Its response
-  keys (`treadmills[].entry_id/name/model/connected/hold_connection/
-  hold_connection_entity_id/sessions[]`, session `id/start/end/duration_s/
-  distance_km/avg_speed_kph/max_speed_kph/elevation_gain_m/samples`) are
-  read by the app; change them only with a matching app change.
-- License is GPL-3.0-or-later (not the org's usual MIT) because the protocol
-  library it is built on is GPL.
+  start or stop the belt, and never send anything to QZ Companion.
+- `ifit.get_sessions` is the contract with the Treadmill Healthlink app. Its
+  response keys (`treadmills[].entry_id/name/receiving/entities{speed,
+  incline,heart_rate,distance,receiving}/sessions[]`, session `id/start/end/
+  duration_s/distance_km/avg_speed_kph/max_speed_kph/elevation_gain_m/
+  samples`) are read by the app; change them only with a matching app change.
+- License is GPL-3.0-or-later (not the org's usual MIT).
 
 ## Open decisions
 

@@ -2,30 +2,19 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
-from ifit_ble import IFitError
+from ifit_console import Reading, ReadingKind
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.ifit.const import CONF_MODEL, DOMAIN
-from homeassistant.config_entries import SOURCE_BLUETOOTH, SOURCE_USER
-from homeassistant.const import CONF_ADDRESS
+from custom_components.ifit.const import DOMAIN
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .conftest import ADDRESS, MODEL, FakeTreadmill, service_info
-
-FLOW = "custom_components.ifit.config_flow"
-
-
-@pytest.fixture(autouse=True)
-def ble_device_present():
-    with patch(
-        f"{FLOW}.bluetooth.async_ble_device_from_address",
-        return_value=service_info().device,
-    ) as mock:
-        yield mock
+from .conftest import HOST
 
 
 @pytest.fixture(autouse=True)
@@ -34,134 +23,105 @@ def no_setup():
         yield mock
 
 
-async def test_bluetooth_discovery(hass: HomeAssistant) -> None:
+async def start(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=service_info()
+        DOMAIN, context={"source": SOURCE_USER}
     )
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "model"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_MODEL: MODEL}
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Proform Carbon TLS"
-    assert result["data"] == {CONF_MODEL: MODEL}
-    assert result["result"].unique_id == ADDRESS
-    # The test connection was closed again.
-    assert not FakeTreadmill.instances[0].is_connected
-
-
-async def test_user_flow(hass: HomeAssistant) -> None:
-    with patch(
-        f"{FLOW}.bluetooth.async_discovered_service_info",
-        return_value=[
-            service_info(),
-            service_info(name="Phone", address="11:22:33:44:55:66"),
-        ],
-    ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_USER}
-        )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "user"
-    options = result["data_schema"].schema[CONF_ADDRESS].config["options"]
-    assert [o["value"] for o in options] == [ADDRESS]
+    return await hass.config_entries.flow.async_configure(result["flow_id"], {})
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_ADDRESS: ADDRESS}
-    )
-    assert result["step_id"] == "model"
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_MODEL: MODEL}
-    )
+
+async def test_one_console_found(hass: HomeAssistant, mock_discover: AsyncMock) -> None:
+    result = await start(hass)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Treadmill"
+    assert result["data"] == {CONF_HOST: HOST}
+    assert result["result"].unique_id == HOST
 
 
-async def test_user_flow_nothing_found(hass: HomeAssistant) -> None:
-    with patch(f"{FLOW}.bluetooth.async_discovered_service_info", return_value=[]):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_USER}
-        )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "no_devices_found"
-
-
-@pytest.mark.parametrize(
-    ("setup", "error"),
-    [
-        (
-            lambda: setattr(FakeTreadmill, "connect_error", IFitError("boom")),
-            "cannot_connect",
-        ),
-        (lambda: setattr(FakeTreadmill, "sends_telemetry", False), "no_telemetry"),
-        (lambda: setattr(FakeTreadmill, "connect_error", RuntimeError("?")), "unknown"),
-    ],
-)
-async def test_model_errors_then_recover(
-    hass: HomeAssistant, setup, error: str
+async def test_several_consoles_found(
+    hass: HomeAssistant, mock_discover: AsyncMock
 ) -> None:
-    setup()
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=service_info()
-    )
-    with patch(f"{FLOW}.TELEMETRY_TIMEOUT", 0.01):
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_MODEL: MODEL}
-        )
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": error}
-
-    FakeTreadmill.connect_error = None
-    FakeTreadmill.sends_telemetry = True
+    other = "192.0.2.20"
+    mock_discover.return_value = {HOST: [], other: []}
+    result = await start(hass)
+    assert result["step_id"] == "search"
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_MODEL: MODEL}
+        result["flow_id"], {CONF_HOST: other}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_HOST: other}
 
 
-async def test_device_gone(hass: HomeAssistant, ble_device_present) -> None:
-    ble_device_present.return_value = None
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=service_info()
-    )
+async def test_nothing_found_then_manual(
+    hass: HomeAssistant, mock_discover: AsyncMock
+) -> None:
+    mock_discover.return_value = {}
+    result = await start(hass)
+    assert result["step_id"] == "manual"
+    assert result["errors"] == {"base": "no_consoles_found"}
+
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_MODEL: MODEL}
+        result["flow_id"], {CONF_HOST: HOST}
     )
-    assert result["errors"] == {"base": "cannot_connect"}
+    assert result["errors"] == {"base": "no_data"}
+
+    mock_discover.return_value = {HOST: [Reading(ReadingKind.SPEED, 3.0)]}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: f" {HOST} "}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_HOST: HOST}
 
 
-async def test_already_configured(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+async def test_port_in_use(hass: HomeAssistant, mock_discover: AsyncMock) -> None:
+    mock_discover.side_effect = OSError("in use")
+    result = await start(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "cannot_listen"
+
+
+async def test_already_configured_is_not_offered(
+    hass: HomeAssistant, mock_discover: AsyncMock, mock_config_entry: MockConfigEntry
 ) -> None:
     mock_config_entry.add_to_hass(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=service_info()
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "already_configured"
-
-
-async def test_not_connectable(hass: HomeAssistant) -> None:
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN,
-        context={"source": SOURCE_BLUETOOTH},
-        data=service_info(connectable=False),
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "not_connectable"
+    result = await start(hass)
+    assert result["step_id"] == "manual"
+    assert result["errors"] == {"base": "no_consoles_found"}
 
 
 async def test_reconfigure(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+    hass: HomeAssistant, mock_discover: AsyncMock, mock_config_entry: MockConfigEntry
 ) -> None:
     mock_config_entry.add_to_hass(hass)
+    new = "192.0.2.30"
     result = await mock_config_entry.start_reconfigure_flow(hass)
-    assert result["step_id"] == "reconfigure"
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_MODEL: "proform_treadmill_995i"}
+        result["flow_id"], {CONF_HOST: new}
+    )
+    assert result["errors"] == {"base": "no_data"}
+
+    mock_discover.return_value = {new: []}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: new}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
-    assert mock_config_entry.data == {CONF_MODEL: "proform_treadmill_995i"}
-    assert mock_config_entry.title == "Proform 995i"
+    assert mock_config_entry.data == {CONF_HOST: new}
+    assert mock_config_entry.unique_id == new
+
+
+async def test_reconfigure_to_another_entrys_host(
+    hass: HomeAssistant, mock_discover: AsyncMock, mock_config_entry: MockConfigEntry
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    other = MockConfigEntry(
+        domain=DOMAIN, unique_id="192.0.2.40", version=2, data={CONF_HOST: "192.0.2.40"}
+    )
+    other.add_to_hass(hass)
+    result = await mock_config_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "192.0.2.40"}
+    )
+    assert result["errors"] == {"base": "already_configured"}

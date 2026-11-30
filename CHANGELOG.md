@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-11-30
+
+### Changed
+
+- The treadmill is now read over Wi-Fi from [QZ Companion](https://github.com/cagnulein/QZCompanionNordictrackTreadmill) on the console, not Bluetooth. Setup listens for the console, or takes its IP address; Reconfigure changes the IP address. Entries from 0.1 show a migration error: delete them and add the treadmill again.
+- The Get workouts action returns each treadmill's `receiving` state and its entity IDs (`entities`), in place of the Bluetooth connection fields.
+
+### Added
+
+- Heart rate sensor, from the chest strap or grips the console reads.
+
+### Removed
+
+- Bluetooth discovery and connection, the treadmill model picker, and the Hold connection switch: the console broadcasts to every listener, so nothing needs to hold or release it.
+
 ## [0.1.1] - 2026-11-30
 
 ### Changed
@@ -24,5 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hold connection switch, to let another app (the iFIT Health app, the iFIT app) connect to the treadmill.
 - Read-only by design: never changes speed or incline, and never starts or stops the belt.
 
+[1.0.0]: https://github.com/bisman-automations/ha-ifit/compare/v0.1.1...v1.0.0
 [0.1.1]: https://github.com/bisman-automations/ha-ifit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bisman-automations/ha-ifit/releases/tag/v0.1.0

@@ -11,14 +11,9 @@
     "sensor": {
       "incline": {
         "default": "mdi:slope-uphill"
-      }
-    },
-    "switch": {
-      "hold_connection": {
-        "default": "mdi:bluetooth-connect",
-        "state": {
-          "off": "mdi:bluetooth-off"
-        }
+      },
+      "heart_rate": {
+        "default": "mdi:heart-pulse"
       }
     }
   },

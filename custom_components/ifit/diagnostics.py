@@ -17,11 +17,9 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator = entry.runtime_data.coordinator
-    state = coordinator.state
     return {
-        "model": coordinator.profile.key,
-        "model_name": coordinator.profile.name,
-        "connected": coordinator.connected,
-        "state": asdict(state) if state else None,
+        "receiving": coordinator.receiving,
+        "state": asdict(coordinator.state),
         "session_distance_km": coordinator.distance_km,
+        "stored_workouts": len(coordinator.sessions),
     }

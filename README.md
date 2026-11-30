@@ -11,9 +11,9 @@
 [![Validate](https://github.com/bisman-automations/ha-ifit/actions/workflows/validate.yml/badge.svg)](https://github.com/bisman-automations/ha-ifit/actions/workflows/validate.yml)
 [![License](https://img.shields.io/github/license/bisman-automations/ha-ifit)](LICENSE)
 
-Live speed, incline and distance from iFIT treadmills (ProForm, NordicTrack,
-Freemotion) in Home Assistant, over Bluetooth, with no cloud and no iFIT
-account. It records each workout, so the [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health)
+Live speed, incline, heart rate and distance from iFIT touchscreen
+treadmills (ProForm, NordicTrack) in Home Assistant, over your own Wi-Fi,
+with no cloud and no iFIT account. It records each workout, so the [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health)
 app can save them to Apple Health.
 
 **Read-only by design.** This integration never changes speed or incline,
@@ -22,13 +22,11 @@ an automation should not be able to move it.
 
 ## Requirements
 
-- Home Assistant 2026.7 or newer.
-- Bluetooth set up in Home Assistant: a local adapter, or an
-  [ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy.html)
-  near the treadmill that can make active connections.
-- A ProForm, NordicTrack or Freemotion treadmill whose console advertises
-  over Bluetooth as `I_TL…` or `I_IT…`. Touchscreen and LCD consoles both
-  work if they advertise.
+- Home Assistant 2026.7 or newer, on the same network as the treadmill.
+  Home Assistant listens on UDP port 8002; in Docker, use host networking.
+- An iFIT touchscreen treadmill (ProForm, NordicTrack) with
+  [QZ Companion](https://github.com/cagnulein/QZCompanionNordictrackTreadmill)
+  installed on its console (see Setup).
 
 ## Installation
 
@@ -64,33 +62,47 @@ If **iFIT Treadmill** does not appear in search:
 
 ## Setup
 
+### 1. Install QZ Companion on the console (once)
+
+The treadmill's console is an Android tablet. QZ Companion runs on it and
+broadcasts iFIT's live values on your network; this integration listens.
+Follow QZ Companion's README: enter iFIT's privileged mode on the console,
+enable ADB, and install the app. In QZ Companion, choose your treadmill
+model and leave it running.
+
+- Give the console a fixed IP address in your router.
+- iFIT software updates can remove QZ Companion; reinstall it if data stops.
+- QZ Companion also accepts commands that change speed and incline from
+  anything on your network. Keep the treadmill on a network you trust.
+
+### 2. Add the integration
+
 [![Open your Home Assistant instance and start setting up iFIT Treadmill.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ifit)
 
-1. Switch the treadmill on. Close the iFIT app on your phone or tablet, and
-   any other app that connects to it (QZ, Zwift and so on). A treadmill
-   accepts only one Bluetooth connection at a time.
-2. Home Assistant discovers it and shows a notification. If it does not,
-   select the button above, or go to **Settings > Devices & services > Add
+1. Switch the treadmill on.
+2. Select the button above, or go to **Settings > Devices & services > Add
    integration** and search for **iFIT Treadmill**.
-3. Pick your model. The connection handshake differs from model to model,
-   and sometimes between firmware versions. The model number is on the
-   sticker on the frame (it starts with `PFTL`, `NTL` or similar).
-4. Home Assistant connects and waits for live data. If it reports *sent no
-   data*, try a model with a similar name or firmware version, or
-   *Other / not listed*.
+3. Select **Submit**. Home Assistant listens for 10 seconds and adds the
+   console it hears. If it hears none, enter the console's IP address.
 
-To change the model later, open the integration's menu and choose **Reconfigure**.
+To change the IP address later, open the integration's menu and choose
+**Reconfigure**.
+
+### Upgrading from 0.1
+
+Version 1.0 no longer uses Bluetooth. Delete the old **iFIT Treadmill**
+entry (it shows a migration error) and add the treadmill again as above.
 
 ## Entities
 
 | Entity | Description |
 | --- | --- |
 | Speed | Belt speed. km/h by default; change the unit in the entity settings if you prefer mph. |
+| Heart rate | From the chest strap or grips the console reads, when it reports one. |
 | Incline | Incline in %. Unknown on models that do not report it. |
 | Session distance | Distance covered since the treadmill connected, worked out from belt speed. Resets each time it connects. |
 | Belt | Running binary sensor, on while the belt moves. |
-| Connectivity | Diagnostic: on while Home Assistant is connected. It stays available while the treadmill is off, so it also works as "treadmill is switched on". |
-| Hold connection | Configuration switch, on by default. Turn it off and Home Assistant disconnects and leaves the treadmill alone, so another app can connect. The Treadmill Healthlink app does this for you during a live workout. |
+| Connectivity | Diagnostic: on while the console is broadcasting. It stays available while the treadmill is off, so it also works as "treadmill is switched on". |
 
 Speed, incline, distance and belt are unavailable while the treadmill is off.
 
@@ -114,36 +126,35 @@ speed, incline and distance every 10 seconds.
 
 The [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health) iOS and
 Apple Watch app reads workouts from this action and saves them to Apple
-Health. It can also run a live workout, with heart rate from your Apple
-Watch, by switching off **Hold connection** while it is connected.
+Health. It can also run a live workout on your Apple Watch, following this
+integration's speed and distance.
 
 ## Things to know
 
-- **The iFIT app cannot connect while Home Assistant is connected.** To use the
-  iFIT app on your phone or tablet, turn off **Hold connection** first (the
-  touchscreen console itself is not affected).
+- **Nothing is sent to the treadmill.** The console broadcasts and Home
+  Assistant only listens, so the iFIT app, QZ and Home Assistant all work at
+  the same time.
+- **Off means quiet:** the treadmill counts as off once nothing has arrived
+  for 30 seconds.
 - **Apple Health:** Home Assistant cannot write to Apple Health itself; use the
   Treadmill Healthlink app (above).
-- **Supported models** are listed in the setup dropdown: 60 at the moment,
-  including *Other / not listed*. If yours works with *Other* or with a
-  similarly named model, please open an issue saying which one, so it can be
-  labelled properly.
 
 ## How it works
 
-The iFIT Bluetooth protocol is undocumented. The handshake for each model
-was captured by the community of
-[qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift) (QZ), by Roberto
-Viola. The protocol code lives in the
-[`ifit-ble`](https://github.com/bisman-automations/python-ifit-ble) library,
-which is generated from QZ's driver. This integration connects Home
-Assistant to that library.
+QZ Companion, by Roberto Viola, follows iFIT's own log on the console and
+broadcasts the latest speed, incline, heart rate and so on to UDP port 8002.
+The [`ifit-console`](https://github.com/bisman-automations/python-ifit-console)
+library parses those broadcasts; this integration connects Home Assistant
+to it.
 
 ## Troubleshooting
 
 - **Diagnostics:** on the integration's page, open the menu and choose
   **Download diagnostics**. Attach the file to an issue (check it first for
   anything you'd rather not share).
+- **No data:** check the treadmill is on, QZ Companion is running on the console,
+  and the IP address is right (Reconfigure). Make sure UDP port 8002 isn't
+  blocked between the console and Home Assistant.
 - **Debug logs:** on the integration's page choose **Enable debug logging**,
   reproduce the problem, then **Disable debug logging** to download the log.
 - Report problems at [Issues](https://github.com/bisman-automations/ha-ifit/issues).
@@ -164,7 +175,7 @@ and runs hassfest and the HACS checks. Releases are drafted automatically from
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). The protocol data in `ifit-ble` is derived from
-qdomyos-zwift, which is GPL-3.0. ProForm, NordicTrack, Freemotion and iFIT
+[GPL-3.0-or-later](LICENSE). Not affiliated with or endorsed by the QZ
+project. ProForm, NordicTrack, Freemotion and iFIT
 are trademarks of iFIT Inc.; this project is not affiliated with or endorsed
 by them.

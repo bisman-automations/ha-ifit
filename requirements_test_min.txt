@@ -5,4 +5,4 @@
 pytest-homeassistant-custom-component==0.13.348
 # Test-only libraries, pinned to what that Home Assistant expected, go below.
 # The integration's protocol library. Keep in step with manifest.json.
-ifit-ble==0.1.0
+ifit-console==0.2.0

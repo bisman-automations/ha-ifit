@@ -1,4 +1,4 @@
-"""Speed, incline and distance sensors."""
+"""Speed, incline, heart rate and distance sensors."""
 
 from __future__ import annotations
 
@@ -34,14 +34,6 @@ class IFitSensorEntityDescription(SensorEntityDescription):
     value_fn: Callable[[IFitCoordinator], float | None]
 
 
-def _speed(coordinator: IFitCoordinator) -> float | None:
-    return coordinator.state.speed_kph if coordinator.state else None
-
-
-def _incline(coordinator: IFitCoordinator) -> float | None:
-    return coordinator.state.incline_percent if coordinator.state else None
-
-
 SENSORS: tuple[IFitSensorEntityDescription, ...] = (
     IFitSensorEntityDescription(
         key="speed",
@@ -50,7 +42,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=_speed,
+        value_fn=lambda c: c.state.speed_kph,
     ),
     IFitSensorEntityDescription(
         key="incline",
@@ -58,7 +50,15 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=_incline,
+        value_fn=lambda c: c.state.incline_percent,
+    ),
+    IFitSensorEntityDescription(
+        key="heart_rate",
+        translation_key="heart_rate",
+        native_unit_of_measurement="bpm",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda c: c.state.heart_rate_bpm,
     ),
     IFitSensorEntityDescription(
         key="session_distance",
@@ -67,7 +67,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
         state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=2,
-        value_fn=lambda coordinator: coordinator.distance_km,
+        value_fn=lambda c: c.distance_km,
     ),
 )
 

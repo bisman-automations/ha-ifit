@@ -26,8 +26,3 @@ concurrency:
 jobs:
   test:
     uses: bisman-automations/.github/.github/workflows/ha-test.yml@main
-    with:
-      # The tests import Home Assistant's Bluetooth stack, which needs these
-      # integrations' requirements (usb pulls in serialx, which imports
-      # aioesphomeapi from esphome's requirements).
-      core-requirements: bluetooth bluetooth_adapters usb esphome

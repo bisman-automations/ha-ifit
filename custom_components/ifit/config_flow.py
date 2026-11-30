@@ -2,177 +2,142 @@
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
 from typing import Any
 
-from ifit_ble import PROFILES, IFitError, IFitTreadmill, is_ifit_treadmill
+from ifit_console import discover_consoles
 import voluptuous as vol
 
-from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_HOST
 from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
-    SelectSelectorMode,
+    TextSelector,
 )
 
-from .const import CONF_MODEL, DOMAIN, LOGGER, TELEMETRY_TIMEOUT
+from .const import DISCOVERY_TIMEOUT, DOMAIN, LOGGER
 
-MODEL_SELECTOR = SelectSelector(
-    SelectSelectorConfig(
-        options=[
-            SelectOptionDict(value=key, label=profile.name)
-            for key, profile in sorted(
-                PROFILES.items(),
-                key=lambda kv: (kv[0] != "default", kv[1].name.lower()),
-            )
-        ],
-        mode=SelectSelectorMode.DROPDOWN,
-    )
-)
-
-
-class NoTelemetryError(Exception):
-    """Connected, but the treadmill sent no telemetry with this model."""
+DEFAULT_TITLE = "Treadmill"
 
 
 class IFitConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up an iFIT treadmill."""
+    """Set up a treadmill whose console runs QZ Companion."""
 
-    VERSION = 1
+    VERSION = 2
 
     def __init__(self) -> None:
-        """Start with nothing discovered."""
-        self._discovery: bluetooth.BluetoothServiceInfoBleak | None = None
-        self._discovered: dict[str, bluetooth.BluetoothServiceInfoBleak] = {}
-
-    async def async_step_bluetooth(
-        self, discovery_info: bluetooth.BluetoothServiceInfoBleak
-    ) -> ConfigFlowResult:
-        """Treadmill found by Bluetooth discovery."""
-        await self.async_set_unique_id(discovery_info.address)
-        self._abort_if_unique_id_configured()
-        if not discovery_info.connectable:
-            return self.async_abort(reason="not_connectable")
-        self._discovery = discovery_info
-        self.context["title_placeholders"] = {"name": discovery_info.name}
-        return await self.async_step_model()
+        """Start with nothing found."""
+        self._found: list[str] = []
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Pick a treadmill seen by Home Assistant's Bluetooth adapters."""
-        if user_input is not None:
-            address = user_input[CONF_ADDRESS]
-            await self.async_set_unique_id(address, raise_on_progress=False)
-            self._abort_if_unique_id_configured()
-            self._discovery = self._discovered[address]
-            return await self.async_step_model()
+        """Explain what's needed, then listen for consoles."""
+        if user_input is None:
+            return self.async_show_form(step_id="user")
+        return await self.async_step_search()
 
+    async def async_step_search(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Listen for broadcasts and offer what was heard."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            return await self._async_create(user_input[CONF_HOST])
+
+        try:
+            heard = await discover_consoles(timeout=DISCOVERY_TIMEOUT)
+        except OSError:
+            LOGGER.exception("Could not listen for consoles")
+            return self.async_abort(reason="cannot_listen")
         configured = self._async_current_ids(include_ignore=False)
-        for info in bluetooth.async_discovered_service_info(
-            self.hass, connectable=True
-        ):
-            if info.address not in configured and is_ifit_treadmill(info.name):
-                self._discovered[info.address] = info
-        if not self._discovered:
-            return self.async_abort(reason="no_devices_found")
+        self._found = sorted(host for host in heard if host not in configured)
+        if not self._found:
+            return await self.async_step_manual(errors={"base": "no_consoles_found"})
+        if len(self._found) == 1:
+            return await self._async_create(self._found[0])
 
         return self.async_show_form(
-            step_id="user",
+            step_id="search",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_ADDRESS): SelectSelector(
+                    vol.Required(CONF_HOST): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                SelectOptionDict(
-                                    value=address, label=f"{info.name} ({address})"
-                                )
-                                for address, info in self._discovered.items()
+                                SelectOptionDict(value=host, label=host)
+                                for host in self._found
                             ]
                         )
                     )
                 }
             ),
+            errors=errors,
         )
 
-    async def async_step_model(
-        self, user_input: dict[str, Any] | None = None
+    async def async_step_manual(
+        self,
+        user_input: dict[str, Any] | None = None,
+        errors: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
-        """Choose the treadmill model, then check it streams telemetry."""
-        if self._discovery is None:  # pragma: no cover - flow always sets it
-            return self.async_abort(reason="no_devices_found")
-        errors: dict[str, str] = {}
+        """Enter the console's IP address."""
+        errors = errors or {}
         if user_input is not None:
-            model = user_input[CONF_MODEL]
-            errors = await self._async_test(self._discovery.address, model)
+            host = user_input[CONF_HOST].strip()
+            errors = await self._async_check(host)
             if not errors:
-                return self.async_create_entry(
-                    title=PROFILES[model].name, data={CONF_MODEL: model}
-                )
-
+                return await self._async_create(host)
         return self.async_show_form(
-            step_id="model",
+            step_id="manual",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Required(CONF_MODEL): MODEL_SELECTOR}), user_input
+                vol.Schema({vol.Required(CONF_HOST): TextSelector()}), user_input
             ),
-            description_placeholders={"name": self._discovery.name},
             errors=errors,
         )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Change the treadmill model."""
+        """Change the console's IP address."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            model = user_input[CONF_MODEL]
-            # The running entry holds the only BLE connection; release it first.
-            await self.hass.config_entries.async_unload(entry.entry_id)
-            errors = await self._async_test(entry.unique_id or "", model)
+            host = user_input[CONF_HOST].strip()
+            # The running entry already has the port open; another socket
+            # shares it, so the check works while the entry is loaded.
+            if any(
+                other.unique_id == host and other.entry_id != entry.entry_id
+                for other in self._async_current_entries(include_ignore=False)
+            ):
+                errors = {"base": "already_configured"}
+            else:
+                errors = await self._async_check(host)
             if not errors:
                 return self.async_update_reload_and_abort(
-                    entry, title=PROFILES[model].name, data={CONF_MODEL: model}
+                    entry, unique_id=host, data_updates={CONF_HOST: host}
                 )
-            await self.hass.config_entries.async_setup(entry.entry_id)
-
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Required(CONF_MODEL): MODEL_SELECTOR}),
+                vol.Schema({vol.Required(CONF_HOST): TextSelector()}),
                 user_input or dict(entry.data),
             ),
             errors=errors,
         )
 
-    async def _async_test(self, address: str, model: str) -> dict[str, str]:
-        """Connect with ``model``'s handshake and wait for one telemetry frame."""
-        device = bluetooth.async_ble_device_from_address(
-            self.hass, address, connectable=True
-        )
-        if device is None:
-            return {"base": "cannot_connect"}
-        treadmill = IFitTreadmill(device, PROFILES[model])
-        got_frame = asyncio.Event()
-        treadmill.register_callback(
-            lambda: got_frame.set() if treadmill.state else None
-        )
+    async def _async_check(self, host: str) -> dict[str, str]:
+        """Listen until ``host`` broadcasts, or give up."""
         try:
-            await treadmill.connect()
-            async with asyncio.timeout(TELEMETRY_TIMEOUT):
-                await got_frame.wait()
-        except IFitError:
-            return {"base": "cannot_connect"}
-        except TimeoutError:
-            return {"base": "no_telemetry"}
-        except Exception:  # noqa: BLE001 Log and show anything unexpected
-            LOGGER.exception("Unexpected error testing %s", address)
-            return {"base": "unknown"}
-        finally:
-            with contextlib.suppress(Exception):
-                await treadmill.disconnect()
+            heard = await discover_consoles(timeout=DISCOVERY_TIMEOUT)
+        except OSError:
+            LOGGER.exception("Could not listen for consoles")
+            return {"base": "cannot_listen"}
+        if host not in heard:
+            return {"base": "no_data"}
         return {}
+
+    async def _async_create(self, host: str) -> ConfigFlowResult:
+        """Create the entry for ``host`` (heard during discovery or checked)."""
+        await self.async_set_unique_id(host)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=DEFAULT_TITLE, data={CONF_HOST: host})

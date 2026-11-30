@@ -1,119 +1,81 @@
-"""Keep a BLE connection to the treadmill while it is switched on."""
+"""Receive the console's broadcasts and turn them into state and workouts."""
 
 from __future__ import annotations
 
-import time
-from typing import TYPE_CHECKING
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
-from ifit_ble import PROFILES, IFitError, IFitTreadmill, TreadmillState
+from ifit_console import ConsoleState, IFitConsoleListener, Reading
 
-from homeassistant.components import bluetooth
+from homeassistant.const import CONF_HOST
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    CONF_HOLD_CONNECTION,
-    CONF_MODEL,
     DOMAIN,
     EVENT_WORKOUT_FINISHED,
     LOGGER,
     MAX_STORED_SESSIONS,
-    RECONNECT_BACKOFF,
+    STALE_AFTER,
 )
 from .session import SessionTracker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from typing import Any
 
     from .data import IFitConfigEntry
     from .session import WorkoutSession
 
 STORAGE_VERSION = 1
+TICK = timedelta(seconds=1)
 
 
 class IFitCoordinator:
     """
-    Connect when the treadmill advertises, and push its telemetry to entities.
+    Listen for QZ Companion broadcasts from one console.
 
-    The treadmill is usually switched off, so setup never waits for it:
-    entities stay unavailable until it shows up, and come back each time it
-    is switched on.
+    The console re-sends its latest values every second or so while it is
+    on. Every second this integrates distance from the belt speed and feeds
+    the workout tracker; once nothing has arrived for ``STALE_AFTER``
+    seconds the treadmill counts as off.
     """
 
     def __init__(self, hass: HomeAssistant, entry: IFitConfigEntry) -> None:
-        """Prepare to watch for the treadmill of ``entry``."""
+        """Prepare to listen for the console at the entry's host."""
         self.hass = hass
         self.entry = entry
-        self.address: str = entry.unique_id  # type: ignore[assignment]
-        self.profile = PROFILES[entry.data[CONF_MODEL]]
-        self._treadmill: IFitTreadmill | None = None
-        self._listeners: list[CALLBACK_TYPE] = []
-        self._connecting = False
-        self._last_attempt = 0.0
-        self._was_connected = False
+        self.host: str = entry.data[CONF_HOST]
+        self.state = ConsoleState()
+        self.distance_km = 0.0
+        self.sessions: list[dict[str, Any]] = []
+        self._last_seen: datetime | None = None
+        self._last_tick: datetime | None = None
+        self._receiving = False
         self._tracker = SessionTracker()
+        self._listeners: list[CALLBACK_TYPE] = []
+        self._listener = IFitConsoleListener(self._on_readings)
         self._store: Store[list[dict[str, Any]]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.sessions"
         )
-        self.sessions: list[dict[str, Any]] = []
 
-    async def async_load(self) -> None:
-        """Load the stored workout history."""
+    @property
+    def receiving(self) -> bool:
+        """Whether the console has broadcast recently (it is on)."""
+        return self._receiving
+
+    async def async_start(self) -> None:
+        """Load stored workouts and start listening. Raises OSError."""
         self.sessions = await self._store.async_load() or []
-
-    @property
-    def hold_connection(self) -> bool:
-        """Whether Home Assistant should connect while the treadmill is on."""
-        return self.entry.options.get(CONF_HOLD_CONNECTION, True)
-
-    async def async_set_hold_connection(self, hold: bool) -> None:  # noqa: FBT001
-        """Hold, or release, the BLE connection to the treadmill."""
-        self.hass.config_entries.async_update_entry(
-            self.entry, options={**self.entry.options, CONF_HOLD_CONNECTION: hold}
-        )
-        if hold:
-            self._last_attempt = 0.0
-            if info := bluetooth.async_last_service_info(
-                self.hass, self.address, connectable=True
-            ):
-                self._async_on_advertisement(
-                    info, bluetooth.BluetoothChange.ADVERTISEMENT
-                )
-        elif self._treadmill is not None:
-            await self._treadmill.disconnect()
-        self._async_notify()
-
-    @property
-    def connected(self) -> bool:
-        """Whether Home Assistant holds a connection to the treadmill."""
-        return self._treadmill is not None and self._treadmill.is_connected
-
-    @property
-    def state(self) -> TreadmillState | None:
-        """Latest telemetry, or None while disconnected."""
-        return self._treadmill.state if self.connected and self._treadmill else None
-
-    @property
-    def distance_km(self) -> float | None:
-        """Distance covered since the treadmill connected."""
-        return self._treadmill.distance_km if self._treadmill else None
-
-    @callback
-    def async_start(self) -> CALLBACK_TYPE:
-        """Watch for the treadmill; returns the function that stops watching."""
-        return bluetooth.async_register_callback(
-            self.hass,
-            self._async_on_advertisement,
-            {"address": self.address, "connectable": True},
-            bluetooth.BluetoothScanningMode.ACTIVE,
+        await self._listener.start()
+        self.entry.async_on_unload(
+            async_track_time_interval(self.hass, self._async_tick, TICK)
         )
 
     async def async_shutdown(self) -> None:
-        """Release the BLE connection so other apps can connect."""
-        if self._treadmill is not None:
-            await self._treadmill.disconnect()
+        """Stop listening; save any workout in progress."""
+        self._listener.stop()
         self._async_finished(self._tracker.finish())
         await self._store.async_save(self.sessions)
 
@@ -124,59 +86,39 @@ class IFitCoordinator:
         return lambda: self._listeners.remove(update)
 
     @callback
-    def _async_on_advertisement(
-        self,
-        service_info: bluetooth.BluetoothServiceInfoBleak,
-        _change: bluetooth.BluetoothChange,
-    ) -> None:
-        if self._treadmill is None:
-            self._treadmill = IFitTreadmill(service_info.device, self.profile)
-            self._treadmill.register_callback(self._async_on_treadmill_update)
-        else:
-            self._treadmill.set_ble_device(service_info.device)
-        if not self.hold_connection or self.connected or self._connecting:
+    def _on_readings(self, host: str, readings: list[Reading]) -> None:
+        if host != self.host:
             return
-        if time.monotonic() - self._last_attempt < RECONNECT_BACKOFF:
-            return
-        self._connecting = True
-        self._last_attempt = time.monotonic()
-        self.entry.async_create_background_task(
-            self.hass, self._async_connect(), "ifit connect"
-        )
-
-    async def _async_connect(self) -> None:
-        if self._treadmill is None:
-            return
-        try:
-            await self._treadmill.connect()
-        except IFitError:
-            LOGGER.debug("Could not connect to %s", self.address, exc_info=True)
-        finally:
-            self._connecting = False
+        for reading in readings:
+            self.state = self.state.with_reading(reading)
+        self._last_seen = dt_util.utcnow()
+        if not self._receiving:
+            LOGGER.info("Receiving data from %s (%s)", self.entry.title, self.host)
+            self._receiving = True
+            self._last_tick = self._last_seen
+        self._async_notify()
 
     @callback
-    def _async_on_treadmill_update(self) -> None:
-        connected = self.connected
-        if connected != self._was_connected:
-            self._was_connected = connected
-            if connected:
-                LOGGER.info("Connected to %s (%s)", self.entry.title, self.address)
-            else:
-                LOGGER.info("Lost connection to %s", self.entry.title)
-                # Distance restarts with each connection, so a workout cannot
-                # carry over a disconnect.
-                self._async_finished(self._tracker.finish())
-                # Let the next identical advertisement reach us again.
-                bluetooth.async_clear_advertisement_history(self.hass, self.address)
-        if connected and (state := self.state) is not None:
-            self._async_finished(
-                self._tracker.update(
-                    dt_util.utcnow(),
-                    state.speed_kph,
-                    state.incline_percent,
-                    self.distance_km or 0.0,
-                )
+    def _async_tick(self, now: datetime) -> None:
+        if not self._receiving:
+            return
+        if self._last_seen and (now - self._last_seen).total_seconds() > STALE_AFTER:
+            LOGGER.info("No data from %s; treadmill is off", self.entry.title)
+            self._receiving = False
+            self._async_finished(self._tracker.finish())
+            self.state = ConsoleState()
+            self.distance_km = 0.0
+            self._async_notify()
+            return
+        speed = self.state.speed_kph or 0.0
+        if self._last_tick is not None:
+            self.distance_km += speed * (now - self._last_tick).total_seconds() / 3600
+        self._last_tick = now
+        self._async_finished(
+            self._tracker.update(
+                now, speed, self.state.incline_percent, self.distance_km
             )
+        )
         self._async_notify()
 
     @callback
@@ -195,7 +137,6 @@ class IFitCoordinator:
             {
                 "entry_id": self.entry.entry_id,
                 "name": self.entry.title,
-                "model": self.profile.key,
                 **session.summary(),
             },
         )
