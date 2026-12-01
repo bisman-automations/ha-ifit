@@ -6,6 +6,3 @@ pytest-homeassistant-custom-component
 ruff==0.17.4
 # Test-only libraries (the integration's runtime requirements are in
 # manifest.json) go below.
-# The integration's protocol library: the harness does not install
-# manifest.json requirements. Keep in step with manifest.json.
-ifit-console==0.1.0

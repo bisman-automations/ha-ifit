@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class IFitEntity(Entity):
-    """An entity fed by the console's broadcasts."""
+    """An entity fed by the console's readings."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
@@ -25,14 +25,13 @@ class IFitEntity(Entity):
         """Attach the entity to the treadmill's device."""
         self.coordinator = coordinator
         self.entity_description = description
-        # The console has no hardware ID we can read, and its IP address can
-        # change (Reconfigure), so entities are keyed on the config entry.
+        # Entities are keyed on the config entry, which outlives re-pairing.
         entry_id = coordinator.entry.entry_id
         self._attr_unique_id = f"{entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
             manufacturer="iFIT",
-            model="Treadmill (QZ Companion)",
+            model="Treadmill (TreadLink Console)",
             name=coordinator.entry.title,
         )
 

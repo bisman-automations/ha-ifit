@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-01
+
+### Changed
+
+- The treadmill now sends its readings to Home Assistant itself, through the new [TreadLink Console](https://github.com/bisman-automations/treadlink-console) app on the console, in place of QZ Companion. Setup shows a code to type on the treadmill; Reconfigure pairs again. Entries from 1.x show a migration error: install TreadLink Console, delete the old entry and add the treadmill again.
+
+### Removed
+
+- QZ Companion support and listening on UDP port 8002, along with the ifit-console library requirement.
+
 ## [1.1.1] - 2026-11-30
 
 ### Fixed
@@ -57,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hold connection switch, to let another app (the iFIT Health app, the iFIT app) connect to the treadmill.
 - Read-only by design: never changes speed or incline, and never starts or stops the belt.
 
+[2.0.0]: https://github.com/bisman-automations/ha-ifit/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/bisman-automations/ha-ifit/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/bisman-automations/ha-ifit/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/bisman-automations/ha-ifit/compare/v1.0.0...v1.0.1

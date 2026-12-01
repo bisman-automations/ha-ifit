@@ -23,10 +23,9 @@ an automation should not be able to move it.
 ## Requirements
 
 - Home Assistant 2026.7 or newer, on the same network as the treadmill.
-  Home Assistant listens on UDP port 8002; in Docker, use host networking.
-- An iFIT touchscreen treadmill (ProForm, NordicTrack) with
-  [QZ Companion](https://github.com/cagnulein/QZCompanionNordictrackTreadmill)
-  installed on its console (see Setup).
+- An iFIT touchscreen treadmill (ProForm, NordicTrack) with the
+  [TreadLink Console](https://github.com/bisman-automations/treadlink-console)
+  app installed on its console (see Setup).
 
 ## Installation
 
@@ -62,36 +61,42 @@ If **iFIT Treadmill** does not appear in search:
 
 ## Setup
 
-### 1. Install QZ Companion on the console (once)
+### 1. Install TreadLink Console on the treadmill (once)
 
-The treadmill's console is an Android tablet. QZ Companion runs on it and
-broadcasts iFIT's live values on your network; this integration listens.
-Follow QZ Companion's README: enter iFIT's privileged mode on the console,
-enable ADB, and install the app. In QZ Companion, choose your treadmill
-model and leave it running.
+The treadmill's console is an Android tablet. The
+[TreadLink Console](https://github.com/bisman-automations/treadlink-console)
+app runs on it, follows iFIT's own log for the live values, and sends them
+straight to Home Assistant on your network. Follow its README to install
+it over ADB.
 
-- Give the console a fixed IP address in your router.
-- iFIT software updates can remove QZ Companion; reinstall it if data stops.
-- QZ Companion also accepts commands that change speed and incline from
-  anything on your network. Keep the treadmill on a network you trust.
+- iFIT software updates can remove the app; reinstall it if data stops.
+- The app only reads. It has no way to change speed or incline.
 
-### 2. Add the integration
+### 2. Add the integration and pair
 
 [![Open your Home Assistant instance and start setting up iFIT Treadmill.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ifit)
 
-1. Switch the treadmill on.
-2. Select the button above, or go to **Settings > Devices & services > Add
-   integration** and search for **iFIT Treadmill**.
-3. Select **Submit**. Home Assistant listens for 10 seconds and adds the
-   console it hears. If it hears none, enter the console's IP address.
+1. Select the button above, or go to **Settings > Devices & services > Add
+   integration** and search for **iFIT Treadmill**, then select **Submit**.
+2. Home Assistant shows a six-character code and waits for 10 minutes.
+3. On the treadmill, open TreadLink Console. It finds Home Assistant on the
+   network (or enter its address, for example `http://homeassistant.local:8123`).
+   Type the code and select **Pair**.
 
-To change the IP address later, open the integration's menu and choose
-**Reconfigure**.
+Home Assistant adds the treadmill as soon as the code arrives. Pairing gives
+the console its own private webhook address; it only works from your home
+network, never through Home Assistant Cloud.
 
-### Upgrading from 0.1
+To pair again (for example after reinstalling the app), open the
+integration's menu and choose **Reconfigure**.
 
-Version 1.0 no longer uses Bluetooth. Delete the old **iFIT Treadmill**
-entry (it shows a migration error) and add the treadmill again as above.
+### Upgrading from 1.x
+
+Version 2.0 no longer uses QZ Companion. Install TreadLink Console on the
+treadmill, delete the old **iFIT Treadmill** entry (it shows a migration
+error), and add the treadmill again as above. You can uninstall QZ
+Companion afterwards. Workouts recorded by 1.x are removed with the old
+entry; the ones already in Apple Health stay there.
 
 ## Entities
 
@@ -102,7 +107,7 @@ entry (it shows a migration error) and add the treadmill again as above.
 | Incline | Incline in %. Unknown on models that do not report it. |
 | Session distance | Distance covered since the treadmill connected, worked out from belt speed. Resets each time it connects. |
 | Belt | Running binary sensor, on while the belt moves. |
-| Connectivity | Diagnostic: on while the console is broadcasting. It stays available while the treadmill is off, so it also works as "treadmill is switched on". |
+| Connectivity | Diagnostic: on while the console is sending. It stays available while the treadmill is off, so it also works as "treadmill is switched on". |
 
 Speed, incline, distance and belt are unavailable while the treadmill is off.
 
@@ -146,9 +151,8 @@ integration's speed and distance.
 
 ## Things to know
 
-- **Nothing is sent to the treadmill.** The console broadcasts and Home
-  Assistant only listens, so the iFIT app, QZ and Home Assistant all work at
-  the same time.
+- **Nothing is sent to the treadmill.** The console sends to Home Assistant,
+  never the other way round, so the iFIT app keeps working as normal.
 - **Off means quiet:** the treadmill counts as off once nothing has arrived
   for 30 seconds.
 - **Apple Health:** Home Assistant cannot write to Apple Health itself; use the
@@ -156,20 +160,20 @@ integration's speed and distance.
 
 ## How it works
 
-QZ Companion, by Roberto Viola, follows iFIT's own log on the console and
-broadcasts the latest speed, incline, heart rate and so on to UDP port 8002.
-The [`ifit-console`](https://github.com/bisman-automations/python-ifit-console)
-library parses those broadcasts; this integration connects Home Assistant
-to it.
+TreadLink Console follows iFIT's own log on the console and posts the
+latest speed, incline, heart rate and so on as JSON to the treadmill's
+webhook, about once a second while anything changes and every 10 seconds
+otherwise. Home Assistant records the values; there is no polling and no
+cloud.
 
 ## Troubleshooting
 
 - **Diagnostics:** on the integration's page, open the menu and choose
   **Download diagnostics**. Attach the file to an issue (check it first for
   anything you'd rather not share).
-- **No data:** check the treadmill is on, QZ Companion is running on the console,
-  and the IP address is right (Reconfigure). Make sure UDP port 8002 isn't
-  blocked between the console and Home Assistant.
+- **No data:** check the treadmill is on and TreadLink Console shows it is
+  connected. If it says Home Assistant doesn't know it, pair again
+  (Reconfigure).
 - **Debug logs:** on the integration's page choose **Enable debug logging**,
   reproduce the problem, then **Disable debug logging** to download the log.
 - Report problems at [Issues](https://github.com/bisman-automations/ha-ifit/issues).
@@ -190,7 +194,6 @@ and runs hassfest and the HACS checks. Releases are drafted automatically from
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Not affiliated with or endorsed by the QZ
-project. ProForm, NordicTrack, Freemotion and iFIT
+[GPL-3.0-or-later](LICENSE). ProForm, NordicTrack, Freemotion and iFIT
 are trademarks of iFIT Inc.; this project is not affiliated with or endorsed
 by them.

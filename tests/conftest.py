@@ -2,55 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
-from unittest.mock import AsyncMock, patch
+from collections.abc import Awaitable, Callable
+from typing import Any
 
-from ifit_console import Reading, ReadingKind
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
-from custom_components.ifit.const import DOMAIN
+from custom_components.ifit.const import CONF_CONSOLE_ID, DOMAIN
+from homeassistant.const import CONF_WEBHOOK_ID
+from homeassistant.core import HomeAssistant
 
-HOST = "192.0.2.10"  # documentation address, not a real console
+CONSOLE_ID = "test-console-id"  # placeholder, not a real device
+WEBHOOK_ID = "test-webhook-id"
 
-
-class FakeListener:
-    """Stands in for ifit_console.IFitConsoleListener."""
-
-    instances: list[FakeListener] = []
-    start_error: OSError | None = None
-
-    def __init__(
-        self, callback: Callable[[str, list[Reading]], None], **_: object
-    ) -> None:
-        self.callback = callback
-        self.listening = False
-        FakeListener.instances.append(self)
-
-    async def start(self) -> None:
-        if FakeListener.start_error:
-            raise FakeListener.start_error
-        self.listening = True
-
-    def stop(self) -> None:
-        self.listening = False
-
-    def send(
-        self,
-        speed: float | None = None,
-        incline: float | None = None,
-        heart: float | None = None,
-        host: str = HOST,
-    ) -> None:
-        """Pretend the console broadcast these values."""
-        readings = []
-        if speed is not None:
-            readings.append(Reading(ReadingKind.SPEED, speed))
-        if incline is not None:
-            readings.append(Reading(ReadingKind.INCLINE, incline))
-        if heart is not None:
-            readings.append(Reading(ReadingKind.HEART_RATE, heart))
-        self.callback(host, readings)
+type Send = Callable[..., Awaitable[int]]
 
 
 @pytest.fixture(autouse=True)
@@ -58,32 +24,34 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Load custom integrations in every test."""
 
 
-@pytest.fixture(autouse=True)
-def fake_listener() -> Generator[type[FakeListener]]:
-    """Replace the UDP listener."""
-    FakeListener.instances = []
-    FakeListener.start_error = None
-    with patch("custom_components.ifit.coordinator.IFitConsoleListener", FakeListener):
-        yield FakeListener
-
-
-@pytest.fixture
-def mock_discover() -> Generator[AsyncMock]:
-    """Replace listening for consoles in the config flow."""
-    with patch(
-        "custom_components.ifit.config_flow.discover_consoles",
-        AsyncMock(return_value={HOST: [Reading(ReadingKind.SPEED, 0.0)]}),
-    ) as mock:
-        yield mock
-
-
 @pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
-    """A configured treadmill."""
+    """A paired treadmill."""
     return MockConfigEntry(
         domain=DOMAIN,
         title="Treadmill",
-        unique_id=HOST,
-        version=2,
-        data={"host": HOST},
+        unique_id=CONSOLE_ID,
+        version=3,
+        data={CONF_CONSOLE_ID: CONSOLE_ID, CONF_WEBHOOK_ID: WEBHOOK_ID},
     )
+
+
+@pytest.fixture
+async def send(
+    hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
+) -> Send:
+    """Post a reading the way the TreadLink Console app does."""
+    clients: list[Any] = []
+
+    async def _send(
+        body: Any = None, *, webhook_id: str = WEBHOOK_ID, **values: Any
+    ) -> int:
+        # Made on first use, once the integration has set up the HTTP server.
+        if not clients:
+            clients.append(await hass_client_no_auth())
+        payload = values if body is None else body
+        response = await clients[0].post(f"/api/webhook/{webhook_id}", json=payload)
+        await hass.async_block_till_done()
+        return response.status
+
+    return _send

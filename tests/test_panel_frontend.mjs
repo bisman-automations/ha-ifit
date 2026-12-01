@@ -132,7 +132,7 @@ test("off treadmill says so", async () => {
   const panel = await panelWith(fakeHass({ receiving: "off" }));
   const html = panel.renderBody();
   assert.match(html, /status ">Off/);
-  assert.match(html, /QZ Companion/);
+  assert.match(html, /TreadLink Console/);
 });
 
 test("imperial units", async () => {

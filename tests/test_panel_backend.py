@@ -13,7 +13,7 @@ from custom_components.ifit.stats import daily_distance, period_starts, totals
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .conftest import FakeListener
+from .conftest import Send
 
 if TYPE_CHECKING:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -74,12 +74,12 @@ async def test_overview_and_session(
     hass_ws_client: WebSocketGenerator,
     mock_config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
+    send: Send,
 ) -> None:
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    listener = FakeListener.instances[0]
     for _ in range(180):  # three minutes at 6 km/h
-        listener.send(speed=6.0, incline=2.0)
+        await send(speed_kph=6.0, incline_percent=2.0)
         freezer.tick(timedelta(seconds=1))
         async_fire_time_changed(hass)
     await hass.async_block_till_done()

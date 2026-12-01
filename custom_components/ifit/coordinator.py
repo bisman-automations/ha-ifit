@@ -1,13 +1,15 @@
-"""Receive the console's broadcasts and turn them into state and workouts."""
+"""Receive the console's readings and turn them into state and workouts."""
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
-from ifit_console import ConsoleState, IFitConsoleListener, Reading
+from aiohttp import web
 
-from homeassistant.const import CONF_HOST
+from homeassistant.components import webhook
+from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -20,10 +22,13 @@ from .const import (
     MAX_STORED_SESSIONS,
     STALE_AFTER,
 )
+from .models import ConsoleState
 from .session import SessionTracker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from aiohttp.web import Request
 
     from .data import IFitConfigEntry
     from .session import WorkoutSession
@@ -34,19 +39,19 @@ TICK = timedelta(seconds=1)
 
 class IFitCoordinator:
     """
-    Listen for QZ Companion broadcasts from one console.
+    Receive one TreadLink Console's readings on the entry's webhook.
 
-    The console re-sends its latest values every second or so while it is
-    on. Every second this integrates distance from the belt speed and feeds
-    the workout tracker; once nothing has arrived for ``STALE_AFTER``
-    seconds the treadmill counts as off.
+    The console posts its values every second or so while it is on. Every
+    second this integrates distance from the belt speed and feeds the
+    workout tracker; once nothing has arrived for ``STALE_AFTER`` seconds
+    the treadmill counts as off.
     """
 
     def __init__(self, hass: HomeAssistant, entry: IFitConfigEntry) -> None:
-        """Prepare to listen for the console at the entry's host."""
+        """Prepare to receive the console's readings."""
         self.hass = hass
         self.entry = entry
-        self.host: str = entry.data[CONF_HOST]
+        self.webhook_id: str = entry.data[CONF_WEBHOOK_ID]
         self.state = ConsoleState()
         self.distance_km = 0.0
         self.sessions: list[dict[str, Any]] = []
@@ -55,7 +60,6 @@ class IFitCoordinator:
         self._receiving = False
         self._tracker = SessionTracker()
         self._listeners: list[CALLBACK_TYPE] = []
-        self._listener = IFitConsoleListener(self._on_readings)
         self._store: Store[list[dict[str, Any]]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.sessions"
         )
@@ -71,16 +75,24 @@ class IFitCoordinator:
         return self._receiving
 
     async def async_start(self) -> None:
-        """Load stored workouts and start listening. Raises OSError."""
+        """Load stored workouts and start receiving."""
         self.sessions = await self._store.async_load() or []
-        await self._listener.start()
+        webhook.async_register(
+            self.hass,
+            DOMAIN,
+            self.entry.title,
+            self.webhook_id,
+            self._async_handle_webhook,
+            local_only=True,
+            allowed_methods=["POST"],
+        )
         self.entry.async_on_unload(
             async_track_time_interval(self.hass, self._async_tick, TICK)
         )
 
     async def async_shutdown(self) -> None:
-        """Stop listening; save any workout in progress."""
-        self._listener.stop()
+        """Stop receiving; save any workout in progress."""
+        webhook.async_unregister(self.hass, self.webhook_id)
         self._async_finished(self._tracker.finish())
         await self._store.async_save(self.sessions)
 
@@ -90,15 +102,26 @@ class IFitCoordinator:
         self._listeners.append(update)
         return lambda: self._listeners.remove(update)
 
+    async def _async_handle_webhook(
+        self, hass: HomeAssistant, webhook_id: str, request: Request
+    ) -> web.Response:
+        try:
+            payload: Any = await request.json()
+        except ValueError:
+            payload = None
+        if not isinstance(payload, dict):
+            return web.json_response(
+                {"error": "bad_request"}, status=HTTPStatus.BAD_REQUEST
+            )
+        self._async_on_payload(payload)
+        return web.json_response({"ok": True})
+
     @callback
-    def _on_readings(self, host: str, readings: list[Reading]) -> None:
-        if host != self.host:
-            return
-        for reading in readings:
-            self.state = self.state.with_reading(reading)
+    def _async_on_payload(self, payload: dict[str, Any]) -> None:
+        self.state = self.state.with_payload(payload)
         self._last_seen = dt_util.utcnow()
         if not self._receiving:
-            LOGGER.info("Receiving data from %s (%s)", self.entry.title, self.host)
+            LOGGER.info("Receiving data from %s", self.entry.title)
             self._receiving = True
             self._last_tick = self._last_seen
         self._async_notify()

@@ -3,40 +3,20 @@
     "step": {
       "user": {
         "title": "iFIT Treadmill",
-        "description": "The treadmill's console needs QZ Companion installed and running (see the README). Switch the treadmill on, then select Submit: Home Assistant listens for the console for 10 seconds."
-      },
-      "search": {
-        "description": "More than one console is broadcasting. Choose yours.",
-        "data": {
-          "host": "Console"
-        }
-      },
-      "manual": {
-        "description": "Enter the console's IP address (your router lists it). The treadmill must be on, with QZ Companion running; Home Assistant listens for it for 10 seconds.",
-        "data": {
-          "host": "IP address"
-        },
-        "data_description": {
-          "host": "Give the console a fixed IP address in your router, so it doesn't change."
-        }
+        "description": "Install the TreadLink Console app on the treadmill's console first (see the README). Switch the treadmill on, then select Submit to get a pairing code."
       },
       "reconfigure": {
-        "description": "Change the console's IP address. The treadmill must be on, with QZ Companion running.",
-        "data": {
-          "host": "IP address"
-        }
+        "description": "Pair the treadmill again, for example after reinstalling the TreadLink Console app. Select Submit to get a pairing code."
       }
     },
-    "error": {
-      "no_consoles_found": "No console was heard. Check that the treadmill is on, QZ Companion is running, and Home Assistant is on the same network, or enter the IP address.",
-      "no_data": "Nothing was heard from that address. Check the IP address, that the treadmill is on and that QZ Companion is running.",
-      "cannot_listen": "Home Assistant couldn't open UDP port 8002. Another program may be using it.",
-      "already_configured": "Another entry already uses this IP address."
+    "progress": {
+      "pair": "On the treadmill, open **TreadLink Console**, choose this Home Assistant, and enter the code **{code}**. Waiting for the treadmill (the code works for 10 minutes)\u2026"
     },
     "abort": {
-      "already_configured": "This treadmill is already set up.",
-      "cannot_listen": "Home Assistant couldn't open UDP port 8002. Another program may be using it.",
-      "reconfigure_successful": "The IP address was changed."
+      "already_configured": "This treadmill was already set up; it now uses the new pairing.",
+      "pairing_timeout": "No treadmill used the code in time. Start again to get a new code.",
+      "reconfigure_successful": "The treadmill is paired again.",
+      "wrong_console": "A different treadmill used the code. Pair the treadmill this entry belongs to, or add the other one as a new treadmill."
     }
   },
   "entity": {
@@ -58,11 +38,6 @@
       "session_distance": {
         "name": "Session distance"
       }
-    }
-  },
-  "exceptions": {
-    "cannot_listen": {
-      "message": "Couldn't listen on UDP port 8002: {error}"
     }
   },
   "services": {

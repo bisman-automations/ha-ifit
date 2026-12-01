@@ -2,19 +2,24 @@
 
 Home Assistant custom integration (`ifit`), installed through HACS. It reads
 live speed, incline, heart rate and distance from iFIT touchscreen
-treadmills (ProForm, NordicTrack) over Wi-Fi, from the UDP broadcasts of
-QZ Companion running on the console, records workouts, and serves them to
+treadmills (ProForm, NordicTrack) over Wi-Fi, from the TreadLink Console
+Android app on the console (bisman-automations/treadlink-console), which
+posts readings to a webhook. It records workouts, and serves them to
 the Treadmill Healthlink iOS app (bisman-automations/ifit-health) for Apple
 Health. Read this before changing anything.
 
 ## Layout
 
 - `custom_components/ifit/`: the integration.
-  - `__init__.py`: setup (raises ConfigEntryNotReady if UDP 8002 can't be
-    opened), unload, removing stored workouts, and refusing 0.1.x
-    (Bluetooth, config entry version 1) entries.
-  - `coordinator.py`: `IFitCoordinator`. An `IFitConsoleListener` for the
-    entry's host plus a 1 s tick that integrates distance, feeds the
+  - `__init__.py`: setup, unload, removing stored workouts, and refusing
+    older entries (version 1 Bluetooth, version 2 QZ Companion).
+  - `pairing.py`: `Pairing` (one per hass). Codes waiting for a console and
+    the fixed local-only `ifit_pair` webhook, registered only while a code
+    is waiting. A matching code gets a new webhook ID back.
+  - `models.py`: `ConsoleState` and the webhook JSON keys (`speed_kph`,
+    `incline_percent`, `heart_rate`, `watts`, `cadence_rpm`, `resistance`).
+  - `coordinator.py`: `IFitCoordinator`. The entry's local-only webhook
+    (`CONF_WEBHOOK_ID`) plus a 1 s tick that integrates distance, feeds the
     session tracker, and marks the console off after `STALE_AFTER` seconds
     of silence. Stores finished workouts and fires `ifit_workout_finished`.
   - `session.py`: `SessionTracker`, pure logic that turns telemetry into
@@ -28,12 +33,14 @@ Health. Read this before changing anything.
   - `panel.py` + `frontend/ifit-treadmill-panel.js`: the Treadmill sidebar
     panel (plain web component, no build step, visible to every user,
     read-only). Registered only when the frontend is loaded.
-  - `config_flow.py`: user step listens for consoles (`discover_consoles`),
-    picker when several, manual IP step, reconfigure. Unique ID is the host.
+  - `config_flow.py`: shows a pairing code as a progress step and waits
+    (`PAIRING_TIMEOUT`) for the console; reconfigure pairs again and keeps
+    the entry. Unique ID is the app's console ID; data is `console_id` and
+    `webhook_id`.
   - `sensor.py`, `binary_sensor.py`, `entity.py`, `diagnostics.py`. Entity
-    unique IDs are `<entry_id>_<key>` (the host can change).
-- `tests/`: pytest. `conftest.py` replaces the listener with `FakeListener`
-  (`send()` pretends the console broadcast) and discovery with a mock.
+    unique IDs are `<entry_id>_<key>`.
+- `tests/`: pytest. The `send` fixture posts to the entry's webhook the way
+  the app does; config flow tests post codes to `/api/webhook/ifit_pair`.
   `test_panel_frontend.mjs` runs the panel in Node with a fake `hass`
   (`node --test tests/*.mjs`).
 - `README.md` is user documentation; `CHANGELOG.md` is the release history.
@@ -44,13 +51,14 @@ The shared checks below.
 
 ## Conventions
 
-- All parsing is in the `ifit-console` library
-  (bisman-automations/python-ifit-console). Don't parse broadcast lines
-  here; change the library and bump the pin in `manifest.json`,
-  `requirements_test.txt` and `requirements_test_min.txt` together.
+- Log parsing lives in the TreadLink Console app. The webhook JSON keys and
+  the pairing request/response (`{code, console_id, name}` ->
+  `{webhook_id}`) are the contract with it; change them only with a
+  matching app change.
+- Both webhooks are `local_only` and POST-only. Keep them that way.
 - Read-only: never add entities, actions or panel controls that change
-  speed, incline, or start or stop the belt, and never send anything to QZ
-  Companion.
+  speed, incline, or start or stop the belt, and never send anything to the
+  console.
 - The panel escapes every value it puts into HTML (`esc`).
 - `ifit.get_sessions` is the contract with the Treadmill Healthlink app. Its
   response keys (`treadmills[].entry_id/name/receiving/entities{speed,

@@ -2,7 +2,8 @@
 The iFIT Treadmill integration.
 
 Reads live speed, incline, heart rate and distance from iFIT (ProForm,
-NordicTrack) treadmill consoles over Wi-Fi, via QZ Companion's broadcasts.
+NordicTrack) treadmill consoles running the TreadLink Console app, which
+posts them to a Home Assistant webhook.
 https://github.com/bisman-automations/ha-ifit
 """
 
@@ -11,7 +12,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
-from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
@@ -44,14 +44,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
 async def async_setup_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> bool:
     """Set up a treadmill from a config entry."""
     coordinator = IFitCoordinator(hass, entry)
-    try:
-        await coordinator.async_start()
-    except OSError as err:
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN,
-            translation_key="cannot_listen",
-            translation_placeholders={"error": str(err)},
-        ) from err
+    await coordinator.async_start()
     entry.runtime_data = IFitData(coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -73,16 +66,19 @@ async def async_remove_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> Non
 
 async def async_migrate_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> bool:  # noqa: ARG001 Unused function argument: `hass`
     """
-    Refuse entries from 0.1.x.
+    Refuse entries from before 2.0.
 
-    Those connected over Bluetooth, which 0.2.0 no longer supports, and they
-    hold nothing (no IP address) that a Wi-Fi entry could reuse.
+    Those received data over Bluetooth (0.x) or from QZ Companion (1.x),
+    which this version no longer supports; nothing in them carries over to a
+    TreadLink Console pairing.
     """
-    if entry.version > 1:
+    if entry.version >= 3:  # noqa: PLR2004
         return True
     LOGGER.error(
-        "%s was set up for Bluetooth, which this version no longer supports. "
-        "Delete it and add the treadmill again (see the README)",
+        "%s was set up for %s, which this version no longer supports. "
+        "Delete it and pair the treadmill again with the TreadLink Console app "
+        "(see the README)",
         entry.title,
+        "Bluetooth" if entry.version == 1 else "QZ Companion",
     )
     return False

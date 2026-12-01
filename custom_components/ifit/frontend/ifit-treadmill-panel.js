@@ -312,7 +312,7 @@ export class IFitTreadmillPanel extends HTMLElement {
           <div class="metric"><div class="value">${heart == null ? "–" : `${Math.round(heart)} bpm`}</div><div class="label">Heart rate</div></div>
           ${workout}
         </div>`
-      : `<p class="muted">The treadmill is off, or QZ Companion isn't running on its console.</p>`;
+      : `<p class="muted">The treadmill is off, or TreadLink Console isn't running on it.</p>`;
     return `<div class="card">
         <h2>${esc(t.name)} <span class="status ${receiving ? "on" : ""}">${receiving ? (active ? "Workout in progress" : "On") : "Off"}</span></h2>
         ${body}

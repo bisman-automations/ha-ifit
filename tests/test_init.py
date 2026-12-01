@@ -5,18 +5,20 @@ from __future__ import annotations
 from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
+import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
 
 from custom_components.ifit.const import DOMAIN, STALE_AFTER
+from custom_components.ifit.models import ConsoleState
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-from .conftest import FakeListener
+from .conftest import Send
 
 SPEED = "sensor.treadmill_speed"
 INCLINE = "sensor.treadmill_incline"
@@ -26,11 +28,10 @@ BELT = "binary_sensor.treadmill_belt"
 CONNECTED = "binary_sensor.treadmill_connectivity"
 
 
-async def setup(hass: HomeAssistant, entry: MockConfigEntry) -> FakeListener:
+async def setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    return FakeListener.instances[0]
 
 
 async def tick(
@@ -41,12 +42,23 @@ async def tick(
     await hass.async_block_till_done()
 
 
+def test_state_from_payload() -> None:
+    state = ConsoleState().with_payload(
+        {"speed_kph": 8, "incline_percent": "x", "heart_rate": 120, "other": 1}
+    )
+    assert state.speed_kph == 8.0
+    assert state.incline_percent is None
+    assert state.heart_rate_bpm == 120
+    assert state.with_payload({"speed_kph": -1}).speed_kph == 8.0
+    assert state.with_payload({"heart_rate": None}).heart_rate_bpm is None
+    assert state.with_payload({"speed_kph": True}).speed_kph == 8.0
+
+
 async def test_entities_while_off(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    listener = await setup(hass, mock_config_entry)
+    await setup(hass, mock_config_entry)
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert listener.listening
     assert hass.states.get(SPEED).state == STATE_UNAVAILABLE
     assert hass.states.get(CONNECTED).state == STATE_OFF
     (device,) = dr.async_entries_for_config_entry(
@@ -55,14 +67,14 @@ async def test_entities_while_off(
     assert device.manufacturer == "iFIT"
 
 
-async def test_broadcasts_drive_entities(
+async def test_readings_drive_entities(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
+    send: Send,
 ) -> None:
-    listener = await setup(hass, mock_config_entry)
-    listener.send(speed=12.0, incline=2.0, heart=140)
-    await hass.async_block_till_done()
+    await setup(hass, mock_config_entry)
+    assert await send(speed_kph=12.0, incline_percent=2.0, heart_rate=140) == 200
     assert hass.states.get(CONNECTED).state == STATE_ON
     assert float(hass.states.get(SPEED).state) == 12.0
     assert float(hass.states.get(INCLINE).state) == 2.0
@@ -70,24 +82,34 @@ async def test_broadcasts_drive_entities(
     assert hass.states.get(BELT).state == STATE_ON
 
     for _ in range(60):  # one minute at 12 km/h = 0.2 km
-        listener.send(speed=12.0)
         await tick(hass, freezer)
+        await send(speed_kph=12.0)
     assert abs(float(hass.states.get(DISTANCE).state) - 0.2) < 0.01
 
-    # Another console on the network is ignored.
-    listener.send(speed=3.0, host="192.0.2.99")
-    await hass.async_block_till_done()
-    assert float(hass.states.get(SPEED).state) == 12.0
+    # A heartbeat with no values keeps the console connected.
+    await tick(hass, freezer, STALE_AFTER - 5)
+    await send({})
+    await tick(hass, freezer, 10)
+    assert hass.states.get(CONNECTED).state == STATE_ON
+
+
+@pytest.mark.parametrize("body", [[1, 2], "speed", 5])
+async def test_bad_body(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, send: Send, body: object
+) -> None:
+    await setup(hass, mock_config_entry)
+    assert await send(body) == 400
+    assert hass.states.get(CONNECTED).state == STATE_OFF
 
 
 async def test_quiet_console_is_off(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
+    send: Send,
 ) -> None:
-    listener = await setup(hass, mock_config_entry)
-    listener.send(speed=0.0)
-    await hass.async_block_till_done()
+    await setup(hass, mock_config_entry)
+    await send(speed_kph=0.0)
     assert hass.states.get(CONNECTED).state == STATE_ON
     assert hass.states.get(BELT).state == STATE_OFF
     await tick(hass, freezer, STALE_AFTER + 2)
@@ -95,30 +117,20 @@ async def test_quiet_console_is_off(
     assert hass.states.get(SPEED).state == STATE_UNAVAILABLE
 
 
-async def test_port_in_use_retries(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+async def test_unload_removes_webhook(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, send: Send
 ) -> None:
-    FakeListener.start_error = OSError("in use")
-    mock_config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
-
-
-async def test_unload_stops_listening(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
-) -> None:
-    listener = await setup(hass, mock_config_entry)
+    await setup(hass, mock_config_entry)
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
-    assert not listener.listening
+    await send(speed_kph=5.0)
+    assert hass.states.get(SPEED).state == STATE_UNAVAILABLE
 
 
-async def test_bluetooth_entries_are_not_migrated(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize("version", [1, 2])
+async def test_old_entries_are_not_migrated(hass: HomeAssistant, version: int) -> None:
     old = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id="AA:BB:CC:DD:EE:FF",
-        version=1,
-        data={"model": "default"},
+        domain=DOMAIN, unique_id="old", version=version, data={"host": "192.0.2.10"}
     )
     old.add_to_hass(hass)
     await hass.config_entries.async_setup(old.entry_id)
