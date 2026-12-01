@@ -18,7 +18,7 @@ globalThis.HTMLElement = class {
   }
 };
 
-const { IFitTreadmillPanel, esc, units, duration, dailyChart, sessionChart } = await import(
+const { IFitTreadmillPanel, esc, units, duration, dailyChart, sessionChart, speedKph } = await import(
   "../custom_components/ifit/frontend/ifit-treadmill-panel.js"
 );
 
@@ -65,7 +65,10 @@ function fakeHass({ imperial = false, receiving = "on" } = {}) {
     calls,
     config: { unit_system: { length: imperial ? "mi" : "km" } },
     states: {
-      "sensor.treadmill_speed": { state: "8.0" },
+      // Home Assistant shows the speed sensor in the user's units.
+      "sensor.treadmill_speed": imperial
+        ? { state: "2.5", attributes: { unit_of_measurement: "mph" } }
+        : { state: "8.0", attributes: { unit_of_measurement: "km/h" } },
       "sensor.treadmill_incline": { state: "2.5" },
       "sensor.treadmill_heart_rate": { state: "unavailable" },
       "binary_sensor.treadmill_connectivity": { state: receiving },
@@ -135,7 +138,9 @@ test("off treadmill says so", async () => {
 test("imperial units", async () => {
   const panel = await panelWith(fakeHass({ imperial: true }));
   const html = panel.renderBody();
-  assert.match(html, /mph/);
+  // The sensor already says 2.5 mph: shown as is, not converted twice.
+  assert.match(html, /2\.5 mph/);
+  assert.doesNotMatch(html, /1\.6 mph/);
   assert.match(html, / mi</);
   assert.doesNotMatch(html, /km\/h/);
 });
@@ -163,4 +168,13 @@ test("no treadmills", async () => {
   hass.callWS = async () => ({ treadmills: [] });
   const panel = await panelWith(hass);
   assert.match(panel.renderBody(), /No treadmill is set up/);
+});
+
+test("speed sensor units", () => {
+  const hass = (state, unit) => ({ states: { s: { state, attributes: unit ? { unit_of_measurement: unit } : {} } } });
+  assert.equal(speedKph(hass("8", "km/h"), "s"), 8);
+  assert.ok(Math.abs(speedKph(hass("2.5", "mph"), "s") - 4.02336) < 1e-6);
+  assert.ok(Math.abs(speedKph(hass("1", "m/s"), "s") - 3.6) < 1e-9);
+  assert.equal(speedKph(hass("8"), "s"), 8);
+  assert.equal(speedKph(hass("unavailable", "mph"), "s"), null);
 });

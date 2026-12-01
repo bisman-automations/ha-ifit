@@ -42,6 +42,17 @@ export function duration(seconds) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
 }
 
+// Speed sensors report in whatever unit Home Assistant shows them in (km/h,
+// or mph with the imperial unit system); turn that back into km/h.
+const TO_KPH = { "km/h": 1, mph: KM_PER_MILE, "m/s": 3.6, kn: 1.852, "ft/s": 1.09728 };
+
+export function speedKph(hass, entityId) {
+  const value = numberState(hass, entityId);
+  if (value == null) return null;
+  const unit = hass.states[entityId]?.attributes?.unit_of_measurement ?? "km/h";
+  return value * (TO_KPH[unit] ?? 1);
+}
+
 function numberState(hass, entityId) {
   const state = entityId && hass?.states?.[entityId]?.state;
   if (state == null || state === "unavailable" || state === "unknown") return null;
@@ -286,7 +297,7 @@ export class IFitTreadmillPanel extends HTMLElement {
   _live(t, u) {
     const e = t.entities || {};
     const receiving = this._hass.states?.[e.receiving]?.state === "on" || (!e.receiving && t.receiving);
-    const speed = numberState(this._hass, e.speed);
+    const speed = speedKph(this._hass, e.speed);
     const incline = numberState(this._hass, e.incline);
     const heart = numberState(this._hass, e.heart_rate);
     const active = t.active;
