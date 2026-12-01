@@ -17,7 +17,7 @@ from homeassistant.helpers.storage import Store
 
 from . import websocket
 from .const import DOMAIN, LOGGER
-from .coordinator import STORAGE_VERSION, IFitCoordinator
+from .coordinator import STORAGE_VERSION, IFitCoordinator, meter_store_key
 from .data import IFitData
 from .panel import async_register_panel
 from .services import async_setup_services
@@ -28,7 +28,12 @@ if TYPE_CHECKING:
 
     from .data import IFitConfigEntry
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.SENSOR,
+    Platform.UPDATE,
+]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -47,7 +52,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> bool
     await coordinator.async_start()
     entry.runtime_data = IFitData(coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
+
+
+async def _async_options_updated(hass: HomeAssistant, entry: IFitConfigEntry) -> None:  # noqa: ARG001 Unused function argument: `hass`
+    """Apply new options without reloading."""
+    entry.runtime_data.coordinator.async_options_updated()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> bool:
@@ -58,10 +69,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> boo
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> None:
-    """Delete the stored workouts."""
+    """Delete the stored workouts and running totals."""
     await Store(
         hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.sessions"
     ).async_remove()
+    await Store(hass, STORAGE_VERSION, meter_store_key(entry.entry_id)).async_remove()
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: IFitConfigEntry) -> bool:  # noqa: ARG001 Unused function argument: `hass`

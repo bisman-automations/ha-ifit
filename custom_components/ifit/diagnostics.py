@@ -26,4 +26,6 @@ async def async_get_config_entry_diagnostics(
         "state": asdict(coordinator.state),
         "session_distance_km": coordinator.distance_km,
         "stored_workouts": len(coordinator.sessions),
+        "meter": coordinator.meter.as_dict(),
+        "options": dict(entry.options),
     }

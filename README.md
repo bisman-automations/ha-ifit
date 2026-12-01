@@ -108,8 +108,29 @@ entry; the ones already in Apple Health stay there.
 | Session distance | Distance covered since the treadmill connected, worked out from belt speed. Resets each time it connects. |
 | Belt | Running binary sensor, on while the belt moves. |
 | Connectivity | Diagnostic: on while the console is sending. It stays available while the treadmill is off, so it also works as "treadmill is switched on". |
+| Distance today, Distance this week | Distance of today's and this week's workouts (the week starts on Monday), including one in progress. They start again from 0 at midnight and on Monday, and work in Home Assistant's statistics and history graphs. |
+| Odometer, Belt hours | Total distance and time the belt has moved since the treadmill was added. |
+| Distance since lubrication, Belt hours since lubrication, Last lubricated | Counting towards the next belt lubrication. |
+| Belt lubrication due | Problem binary sensor, on once either lubrication interval (see Options) has been reached. |
+| Mark belt lubricated | Button: press it after lubricating the belt to start counting again. It only records the date in Home Assistant. |
+| TreadLink Console | Update entity: the app version on the treadmill against the latest release, with its release notes. Install updates over ADB (see the app's README). Unavailable until the treadmill runs TreadLink Console 0.2.0 or newer, which reports its version. |
 
-Speed, incline, distance and belt are unavailable while the treadmill is off.
+Speed, incline, heart rate, session distance and belt are unavailable while
+the treadmill is off; the totals, lubrication and update entities stay
+available.
+
+## Options
+
+On the integration's page, choose **Configure**:
+
+- **Lubricate the belt every (distance / belt time):** the lubrication
+  reminder turns on at whichever comes first. The defaults (250 km or 50
+  hours) are a starting point; check your treadmill's manual. 0 turns one
+  off.
+- **Warn when the treadmill hasn't sent anything for:** after this many days
+  without data (default 7), Home Assistant raises a repair, because an iFIT
+  software update may have removed TreadLink Console. It clears itself as
+  soon as data arrives. 0 turns it off.
 
 ## Treadmill dashboard
 
@@ -155,6 +176,8 @@ integration's speed and distance.
   never the other way round, so the iFIT app keeps working as normal.
 - **Off means quiet:** the treadmill counts as off once nothing has arrived
   for 30 seconds.
+- **Update check:** the TreadLink Console update entity asks GitHub for the
+  latest release every 6 hours. Everything else stays on your network.
 - **Apple Health:** Home Assistant cannot write to Apple Health itself; use the
   Treadmill Healthlink app (above).
 
@@ -163,8 +186,9 @@ integration's speed and distance.
 TreadLink Console follows iFIT's own log on the console and posts the
 latest speed, incline, heart rate and so on as JSON to the treadmill's
 webhook, about once a second while anything changes and every 10 seconds
-otherwise. Home Assistant records the values; there is no polling and no
-cloud.
+otherwise. Home Assistant records the values; there is no polling of the
+treadmill and no cloud. Odometer, belt hours and lubrication are kept in
+Home Assistant's storage, so they survive restarts.
 
 ## Troubleshooting
 

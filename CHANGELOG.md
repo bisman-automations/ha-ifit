@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-01
+
+### Added
+
+- Belt maintenance: Odometer, Belt hours, Distance and Belt hours since lubrication, Last lubricated, a Belt lubrication due problem sensor and a Mark belt lubricated button. Kept across restarts.
+- Distance today and Distance this week sensors, for Home Assistant's statistics and history graphs.
+- A TreadLink Console update entity that compares the app version on the treadmill (reported by TreadLink Console 0.2.0 and newer) with its latest release on GitHub, checked every 6 hours.
+- A repair when the treadmill hasn't sent anything for 7 days, since an iFIT software update may have removed TreadLink Console. Clears itself when data arrives.
+- Options for the lubrication intervals (default 250 km or 50 belt hours) and the silence warning (default 7 days, 0 to turn off).
+
 ## [2.0.0] - 2026-12-01
 
 ### Changed
@@ -67,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hold connection switch, to let another app (the iFIT Health app, the iFIT app) connect to the treadmill.
 - Read-only by design: never changes speed or incline, and never starts or stops the belt.
 
+[2.1.0]: https://github.com/bisman-automations/ha-ifit/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/bisman-automations/ha-ifit/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/bisman-automations/ha-ifit/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/bisman-automations/ha-ifit/compare/v1.0.1...v1.1.0

@@ -25,6 +25,14 @@ def totals(sessions: list[dict[str, Any]], since: datetime | None) -> dict[str, 
     }
 
 
+def local_start(now: datetime, period: str) -> datetime:
+    """Local midnight today (``day``) or on Monday (``week``)."""
+    day = dt_util.as_local(now).date()
+    if period == "week":
+        day -= timedelta(days=day.weekday())
+    return dt_util.start_of_local_day(day)
+
+
 def period_starts(now: datetime) -> dict[str, datetime | None]:
     """Local start of this week (Monday), month and year; None for all time."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)

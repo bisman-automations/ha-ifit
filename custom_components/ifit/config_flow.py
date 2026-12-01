@@ -5,10 +5,33 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_WEBHOOK_ID
+import voluptuous as vol
 
-from .const import CONF_CONSOLE_ID, DOMAIN, PAIRING_TIMEOUT
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.const import CONF_WEBHOOK_ID
+from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+)
+
+from .const import (
+    CONF_CONSOLE_ID,
+    CONF_LUBE_HOURS,
+    CONF_LUBE_KM,
+    CONF_SILENT_DAYS,
+    DEFAULT_LUBE_HOURS,
+    DEFAULT_LUBE_KM,
+    DEFAULT_SILENT_DAYS,
+    DOMAIN,
+    PAIRING_TIMEOUT,
+)
 from .pairing import PairedConsole, async_get_pairing
 
 if TYPE_CHECKING:
@@ -19,6 +42,12 @@ class IFitConfigFlow(ConfigFlow, domain=DOMAIN):
     """Pair a treadmill running the TreadLink Console app."""
 
     VERSION = 3
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> IFitOptionsFlow:  # noqa: ARG004 Unused static method argument: `config_entry`
+        """Maintenance and warning options."""
+        return IFitOptionsFlow()
 
     def __init__(self) -> None:
         """Nothing waiting yet."""
@@ -122,3 +151,45 @@ class IFitConfigFlow(ConfigFlow, domain=DOMAIN):
         """ABC123 -> ABC 123, easier to read off the screen."""
         code = code or ""
         return f"{code[:3]} {code[3:]}"
+
+
+def _number(maximum: float, unit: str) -> NumberSelector:
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=0,
+            max=maximum,
+            step=1,
+            mode=NumberSelectorMode.BOX,
+            unit_of_measurement=unit,
+        )
+    )
+
+
+OPTIONS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_LUBE_KM): _number(10000, "km"),
+        vol.Required(CONF_LUBE_HOURS): _number(1000, "h"),
+        vol.Required(CONF_SILENT_DAYS): _number(90, "d"),
+    }
+)
+
+
+class IFitOptionsFlow(OptionsFlow):
+    """Belt lubrication intervals and when to warn about a silent console."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the options."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = {
+            CONF_LUBE_KM: DEFAULT_LUBE_KM,
+            CONF_LUBE_HOURS: DEFAULT_LUBE_HOURS,
+            CONF_SILENT_DAYS: DEFAULT_SILENT_DAYS,
+            **self.config_entry.options,
+        }
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, current),
+        )

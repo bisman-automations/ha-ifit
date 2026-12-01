@@ -24,3 +24,20 @@ STALE_AFTER = 30
 
 # Finished workouts kept per treadmill for the app to import.
 MAX_STORED_SESSIONS = 100
+
+# Options.
+CONF_SILENT_DAYS = "silent_days"
+CONF_LUBE_KM = "lube_km"
+CONF_LUBE_HOURS = "lube_hours"
+
+# Raise a repair once the console has sent nothing for this many days.
+DEFAULT_SILENT_DAYS = 7
+# Remind to lubricate the belt after this distance or belt time (0 = off).
+DEFAULT_LUBE_KM = 250
+DEFAULT_LUBE_HOURS = 50
+
+# Where TreadLink Console is released, for the update entity.
+CONSOLE_RELEASES_URL = (
+    "https://api.github.com/repos/bisman-automations/treadlink-console/releases/latest"
+)
+CONSOLE_REPO_URL = "https://github.com/bisman-automations/treadlink-console"

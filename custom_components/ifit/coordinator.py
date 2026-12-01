@@ -11,19 +11,32 @@ from aiohttp import web
 from homeassistant.components import webhook
 from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import (
+    async_track_time_change,
+    async_track_time_interval,
+)
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_LUBE_HOURS,
+    CONF_LUBE_KM,
+    CONF_SILENT_DAYS,
+    CONSOLE_REPO_URL,
+    DEFAULT_LUBE_HOURS,
+    DEFAULT_LUBE_KM,
+    DEFAULT_SILENT_DAYS,
     DOMAIN,
     EVENT_WORKOUT_FINISHED,
     LOGGER,
     MAX_STORED_SESSIONS,
     STALE_AFTER,
 )
+from .meter import Meter
 from .models import ConsoleState
 from .session import SessionTracker
+from .stats import local_start
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,6 +48,9 @@ if TYPE_CHECKING:
 
 STORAGE_VERSION = 1
 TICK = timedelta(seconds=1)
+SILENCE_CHECK = timedelta(hours=1)
+# How often running totals are written to disk at most.
+METER_SAVE_DELAY = 60
 
 
 class IFitCoordinator:
@@ -63,6 +79,11 @@ class IFitCoordinator:
         self._store: Store[list[dict[str, Any]]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.sessions"
         )
+        self.meter = Meter()
+        self._meter_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, meter_store_key(entry.entry_id)
+        )
+        self._issue_id = f"console_silent_{entry.entry_id}"
 
     @property
     def active_session(self) -> dict[str, Any] | None:
@@ -74,9 +95,60 @@ class IFitCoordinator:
         """Whether the console has broadcast recently (it is on)."""
         return self._receiving
 
+    # Options are read when used, so changing them needs no reload.
+    @property
+    def silent_days(self) -> float:
+        """Days of silence before the repair is raised (0 = never)."""
+        return float(self.entry.options.get(CONF_SILENT_DAYS, DEFAULT_SILENT_DAYS))
+
+    @property
+    def lube_every_km(self) -> float:
+        """Distance between belt lubrications (0 = don't remind)."""
+        return float(self.entry.options.get(CONF_LUBE_KM, DEFAULT_LUBE_KM))
+
+    @property
+    def lube_every_hours(self) -> float:
+        """Belt hours between lubrications (0 = don't remind)."""
+        return float(self.entry.options.get(CONF_LUBE_HOURS, DEFAULT_LUBE_HOURS))
+
+    @property
+    def lubrication_due(self) -> bool:
+        """Whether the belt is due for lubrication."""
+        return self.meter.lubrication_due(self.lube_every_km, self.lube_every_hours)
+
+    def distance_since_km(self, start: datetime) -> float:
+        """Distance of the workouts that started at or after ``start``, live one included."""
+        sessions = list(self.sessions)
+        if (active := self.active_session) is not None:
+            sessions.append(active)
+        return round(
+            sum(
+                s["distance_km"]
+                for s in sessions
+                if (begun := dt_util.parse_datetime(s["start"])) is not None
+                and begun >= start
+            ),
+            3,
+        )
+
+    @property
+    def distance_today_km(self) -> float:
+        """Distance walked or run today."""
+        return self.distance_since_km(local_start(dt_util.now(), "day"))
+
+    @property
+    def distance_this_week_km(self) -> float:
+        """Distance walked or run since Monday."""
+        return self.distance_since_km(local_start(dt_util.now(), "week"))
+
     async def async_start(self) -> None:
-        """Load stored workouts and start receiving."""
+        """Load stored workouts and totals, and start receiving."""
         self.sessions = await self._store.async_load() or []
+        self.meter = Meter.from_dict(await self._meter_store.async_load())
+        if self.meter.last_seen is None:
+            # Count silence from pairing until the console first sends.
+            self.meter.last_seen = dt_util.utcnow().isoformat()
+            self._save_meter()
         webhook.async_register(
             self.hass,
             DOMAIN,
@@ -89,12 +161,39 @@ class IFitCoordinator:
         self.entry.async_on_unload(
             async_track_time_interval(self.hass, self._async_tick, TICK)
         )
+        self.entry.async_on_unload(
+            async_track_time_interval(
+                self.hass, self._async_check_silence, SILENCE_CHECK
+            )
+        )
+        # Today's and this week's distance start again at midnight.
+        self.entry.async_on_unload(
+            async_track_time_change(
+                self.hass, self._async_midnight, hour=0, minute=0, second=0
+            )
+        )
+        self._async_check_silence(dt_util.utcnow())
 
     async def async_shutdown(self) -> None:
-        """Stop receiving; save any workout in progress."""
+        """Stop receiving; save any workout in progress and the totals."""
         webhook.async_unregister(self.hass, self.webhook_id)
         self._async_finished(self._tracker.finish())
         await self._store.async_save(self.sessions)
+        await self._meter_store.async_save(self.meter.as_dict())
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+
+    @callback
+    def async_mark_lubricated(self) -> None:
+        """Record that the belt was lubricated now."""
+        self.meter.mark_lubricated(dt_util.utcnow())
+        self._save_meter(soon=True)
+        self._async_notify()
+
+    @callback
+    def async_options_updated(self) -> None:
+        """Apply changed options (intervals, silence warning)."""
+        self._async_check_silence(dt_util.utcnow())
+        self._async_notify()
 
     @callback
     def async_add_listener(self, update: CALLBACK_TYPE) -> Callable[[], None]:
@@ -120,6 +219,14 @@ class IFitCoordinator:
     def _async_on_payload(self, payload: dict[str, Any]) -> None:
         self.state = self.state.with_payload(payload)
         self._last_seen = dt_util.utcnow()
+        self.meter.last_seen = self._last_seen.isoformat()
+        version = payload.get("app_version")
+        if isinstance(version, str) and version and version != self.meter.app_version:
+            self.meter.app_version = version[:32]
+            self._save_meter(soon=True)
+        else:
+            self._save_meter()
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
         if not self._receiving:
             LOGGER.info("Receiving data from %s", self.entry.title)
             self._receiving = True
@@ -140,7 +247,13 @@ class IFitCoordinator:
             return
         speed = self.state.speed_kph or 0.0
         if self._last_tick is not None:
-            self.distance_km += speed * (now - self._last_tick).total_seconds() / 3600
+            seconds = (now - self._last_tick).total_seconds()
+            step = speed * seconds / 3600
+            self.distance_km += step
+            if speed > 0:
+                self.meter.odometer_km += step
+                self.meter.belt_s += seconds
+                self._save_meter()
         self._last_tick = now
         self._async_finished(
             self._tracker.update(
@@ -148,6 +261,44 @@ class IFitCoordinator:
             )
         )
         self._async_notify()
+
+    @callback
+    def _async_check_silence(self, now: datetime) -> None:
+        """Raise a repair when the console has been quiet for too long."""
+        days = self.silent_days
+        last = self.meter.last_seen_at
+        if (
+            self._receiving
+            or days <= 0
+            or last is None
+            or now - last < timedelta(days=days)
+        ):
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._issue_id,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="console_silent",
+            translation_placeholders={
+                "name": self.entry.title,
+                "days": str((now - last).days),
+            },
+            learn_more_url=f"{CONSOLE_REPO_URL}#install",
+        )
+
+    @callback
+    def _async_midnight(self, now: datetime) -> None:  # noqa: ARG002
+        self._async_notify()
+
+    @callback
+    def _save_meter(self, *, soon: bool = False) -> None:
+        self._meter_store.async_delay_save(
+            self.meter.as_dict, 1 if soon else METER_SAVE_DELAY
+        )
 
     @callback
     def _async_notify(self) -> None:
@@ -168,3 +319,8 @@ class IFitCoordinator:
                 **session.summary(),
             },
         )
+
+
+def meter_store_key(entry_id: str) -> str:
+    """Storage key of a treadmill's running totals."""
+    return f"{DOMAIN}.{entry_id}.meter"

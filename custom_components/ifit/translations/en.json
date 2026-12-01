@@ -10,7 +10,7 @@
       }
     },
     "progress": {
-      "pair": "On the treadmill, open **TreadLink Console**, choose this Home Assistant, and enter the code **{code}**. Waiting for the treadmill (the code works for 10 minutes)\u2026"
+      "pair": "On the treadmill, open **TreadLink Console**, choose this Home Assistant, and enter the code **{code}**. Waiting for the treadmill (the code works for 10 minutes)…"
     },
     "abort": {
       "already_configured": "This treadmill was already set up; it now uses the new pairing.",
@@ -23,6 +23,9 @@
     "binary_sensor": {
       "running": {
         "name": "Belt"
+      },
+      "lubrication_due": {
+        "name": "Belt lubrication due"
       }
     },
     "sensor": {
@@ -37,6 +40,37 @@
       },
       "session_distance": {
         "name": "Session distance"
+      },
+      "distance_today": {
+        "name": "Distance today"
+      },
+      "distance_this_week": {
+        "name": "Distance this week"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "belt_hours": {
+        "name": "Belt hours"
+      },
+      "distance_since_lubrication": {
+        "name": "Distance since lubrication"
+      },
+      "belt_hours_since_lubrication": {
+        "name": "Belt hours since lubrication"
+      },
+      "last_lubricated": {
+        "name": "Last lubricated"
+      }
+    },
+    "button": {
+      "lubricated": {
+        "name": "Mark belt lubricated"
+      }
+    },
+    "update": {
+      "console_app": {
+        "name": "TreadLink Console"
       }
     }
   },
@@ -54,6 +88,30 @@
           "description": "Include the speed, incline and distance recorded every 10 seconds."
         }
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Treadmill options",
+        "description": "The lubrication reminder turns on after either the distance or the belt time, whichever comes first. Check your treadmill's manual for its interval. Use 0 to turn a reminder off.",
+        "data": {
+          "lube_km": "Lubricate the belt every (distance)",
+          "lube_hours": "Lubricate the belt every (belt time)",
+          "silent_days": "Warn when the treadmill hasn't sent anything for"
+        },
+        "data_description": {
+          "lube_km": "Distance on the belt, in kilometres, between lubrications.",
+          "lube_hours": "Hours the belt has moved between lubrications.",
+          "silent_days": "Days without any data before Home Assistant raises a repair. iFIT software updates can remove TreadLink Console from the console. 0 turns the warning off."
+        }
+      }
+    }
+  },
+  "issues": {
+    "console_silent": {
+      "title": "{name} hasn't sent anything for {days} days",
+      "description": "Home Assistant hasn't heard from TreadLink Console on {name} for {days} days.\n\nIf the treadmill has been switched on in that time, an iFIT software update may have removed the app. Reinstall it over ADB (see Learn more); it keeps working with Home Assistant if its pairing survived, otherwise choose **Reconfigure** on the integration and pair again.\n\nIf the treadmill has just been off, ignore this: it clears as soon as the treadmill sends data. You can change or turn off this warning in the integration's options."
     }
   }
 }

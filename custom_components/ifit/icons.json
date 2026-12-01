@@ -6,6 +6,12 @@
         "state": {
           "off": "mdi:human-handsdown"
         }
+      },
+      "lubrication_due": {
+        "default": "mdi:oil",
+        "state": {
+          "on": "mdi:oil-level"
+        }
       }
     },
     "sensor": {
@@ -14,6 +20,32 @@
       },
       "heart_rate": {
         "default": "mdi:heart-pulse"
+      },
+      "distance_today": {
+        "default": "mdi:map-marker-distance"
+      },
+      "distance_this_week": {
+        "default": "mdi:map-marker-distance"
+      },
+      "odometer": {
+        "default": "mdi:counter"
+      },
+      "belt_hours": {
+        "default": "mdi:timer-outline"
+      },
+      "distance_since_lubrication": {
+        "default": "mdi:oil"
+      },
+      "belt_hours_since_lubrication": {
+        "default": "mdi:oil"
+      },
+      "last_lubricated": {
+        "default": "mdi:calendar-check"
+      }
+    },
+    "button": {
+      "lubricated": {
+        "default": "mdi:oil"
       }
     }
   },

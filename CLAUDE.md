@@ -22,6 +22,15 @@ Health. Read this before changing anything.
     (`CONF_WEBHOOK_ID`) plus a 1 s tick that integrates distance, feeds the
     session tracker, and marks the console off after `STALE_AFTER` seconds
     of silence. Stores finished workouts and fires `ifit_workout_finished`.
+  - `meter.py`: `Meter`, the totals kept in `ifit.<entry_id>.meter`
+    storage (odometer, belt seconds, lubrication baseline, last contact,
+    app version). The coordinator adds to it every tick while the belt
+    moves, raises the `console_silent_<entry_id>` repair after
+    `silent_days` without data, and notifies entities at midnight for the
+    day and week totals. Options are read when used (no reload).
+  - `button.py` (Mark belt lubricated) and `update.py` (TreadLink Console
+    version against its latest GitHub release, polled every 6 hours; no
+    install).
   - `session.py`: `SessionTracker`, pure logic that turns telemetry into
     workouts (idle timeout, samples, elevation gain).
   - `services.py`: the `ifit.get_sessions` action (response only).
@@ -54,7 +63,8 @@ The shared checks below.
 - Log parsing lives in the TreadLink Console app. The webhook JSON keys and
   the pairing request/response (`{code, console_id, name}` ->
   `{webhook_id}`) are the contract with it; change them only with a
-  matching app change.
+  matching app change. The app also sends `app_version` (0.2.0+), read
+  only for the update entity.
 - Both webhooks are `local_only` and POST-only. Keep them that way.
 - Read-only: never add entities, actions or panel controls that change
   speed, incline, or start or stop the belt, and never send anything to the

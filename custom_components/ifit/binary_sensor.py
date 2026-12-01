@@ -1,4 +1,4 @@
-"""Belt and receiving binary sensors."""
+"""Belt, receiving and lubrication-due binary sensors."""
 
 from __future__ import annotations
 
@@ -26,6 +26,11 @@ RUNNING = BinarySensorEntityDescription(
     translation_key="running",
     device_class=BinarySensorDeviceClass.RUNNING,
 )
+LUBRICATION_DUE = BinarySensorEntityDescription(
+    key="lubrication_due",
+    translation_key="lubrication_due",
+    device_class=BinarySensorDeviceClass.PROBLEM,
+)
 RECEIVING = BinarySensorEntityDescription(
     key="connected",
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
@@ -44,6 +49,7 @@ async def async_setup_entry(
         [
             IFitRunningSensor(coordinator, RUNNING),
             IFitReceivingSensor(coordinator, RECEIVING),
+            IFitLubricationDueSensor(coordinator, LUBRICATION_DUE),
         ]
     )
 
@@ -74,3 +80,17 @@ class IFitReceivingSensor(IFitEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Return whether data is arriving."""
         return self.coordinator.receiving
+
+
+class IFitLubricationDueSensor(IFitEntity, BinarySensorEntity):
+    """On once the belt has run its lubrication interval (see the options)."""
+
+    @property
+    def available(self) -> bool:
+        """Stay available while the treadmill is off."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """Return whether the belt is due for lubrication."""
+        return self.coordinator.lubrication_due
