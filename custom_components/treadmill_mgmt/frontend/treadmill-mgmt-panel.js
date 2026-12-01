@@ -1,6 +1,6 @@
 // Treadmill sidebar panel. Plain web component, no build step.
 // Live readings come from the integration's entities (hass.states); totals,
-// daily distance and workouts from the ifit/overview and ifit/session
+// daily distance and workouts from the treadmill_mgmt/overview and treadmill_mgmt/session
 // websocket commands. Read-only: it never changes anything.
 
 const PERIODS = [
@@ -145,7 +145,7 @@ td.detail { background: var(--secondary-background-color); }
 @media (max-width: 600px) { .hide-narrow { display: none; } }
 `;
 
-export class IFitTreadmillPanel extends HTMLElement {
+export class TreadmillMgmtPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -196,14 +196,14 @@ export class IFitTreadmillPanel extends HTMLElement {
   _subscribe() {
     const connection = this._hass?.connection;
     if (!connection || this._unsubscribe) return;
-    this._unsubscribe = connection.subscribeEvents(() => this._load(), "ifit_workout_finished");
+    this._unsubscribe = connection.subscribeEvents(() => this._load(), "treadmill_mgmt_workout_finished");
   }
 
   async _load() {
     if (!this._hass) return;
     this._subscribe();
     try {
-      this._overview = await this._hass.callWS({ type: "ifit/overview" });
+      this._overview = await this._hass.callWS({ type: "treadmill_mgmt/overview" });
       this._error = null;
       const ids = this._overview.treadmills.map((t) => t.entry_id);
       if (!ids.includes(this._selected)) this._selected = ids[0] ?? null;
@@ -219,7 +219,7 @@ export class IFitTreadmillPanel extends HTMLElement {
     if (this._open && !this._details[id]) {
       try {
         this._details[id] = await this._hass.callWS({
-          type: "ifit/session",
+          type: "treadmill_mgmt/session",
           entry_id: this._selected,
           session_id: id,
         });
@@ -279,7 +279,7 @@ export class IFitTreadmillPanel extends HTMLElement {
     if (!this._overview) return `<div class="card"><p class="muted">Loading…</p></div>`;
     const treadmills = this._overview.treadmills || [];
     if (!treadmills.length) {
-      return `<div class="card"><p>No treadmill is set up. Add one under Settings → Devices &amp; services → iFIT Treadmill.</p></div>`;
+      return `<div class="card"><p>No treadmill is set up. Add one under Settings → Devices &amp; services → Treadmill Mgmt.</p></div>`;
     }
     const t = this._current() || treadmills[0];
     const picker =
@@ -373,6 +373,6 @@ export class IFitTreadmillPanel extends HTMLElement {
   }
 }
 
-if (typeof customElements !== "undefined" && !customElements.get("ifit-treadmill-panel")) {
-  customElements.define("ifit-treadmill-panel", IFitTreadmillPanel);
+if (typeof customElements !== "undefined" && !customElements.get("treadmill-mgmt-panel")) {
+  customElements.define("treadmill-mgmt-panel", TreadmillMgmtPanel);
 }

@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
     from aiohttp.web import Request
 
-    from .data import IFitConfigEntry
+    from .data import TreadmillConfigEntry
     from .session import WorkoutSession
 
 STORAGE_VERSION = 1
@@ -53,7 +53,7 @@ SILENCE_CHECK = timedelta(hours=1)
 METER_SAVE_DELAY = 60
 
 
-class IFitCoordinator:
+class TreadmillCoordinator:
     """
     Receive one TreadLink Console's readings on the entry's webhook.
 
@@ -63,7 +63,7 @@ class IFitCoordinator:
     the treadmill counts as off.
     """
 
-    def __init__(self, hass: HomeAssistant, entry: IFitConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: TreadmillConfigEntry) -> None:
         """Prepare to receive the console's readings."""
         self.hass = hass
         self.entry = entry

@@ -1,4 +1,4 @@
-"""Actions for the iFIT Treadmill integration."""
+"""Actions for the Treadmill Mgmt integration."""
 
 from __future__ import annotations
 
@@ -24,13 +24,13 @@ if TYPE_CHECKING:
     pass
 
 
-class IFitService(StrEnum):
+class TreadmillService(StrEnum):
     """Actions this integration registers."""
 
     GET_SESSIONS = "get_sessions"
 
 
-class IFitServiceArgument(StrEnum):
+class TreadmillServiceArgument(StrEnum):
     """Fields of the actions."""
 
     SINCE = "since"
@@ -39,9 +39,9 @@ class IFitServiceArgument(StrEnum):
 
 GET_SESSIONS_SCHEMA = vol.Schema(
     {
-        vol.Optional(IFitServiceArgument.SINCE.value): cv.datetime,
+        vol.Optional(TreadmillServiceArgument.SINCE.value): cv.datetime,
         vol.Optional(
-            IFitServiceArgument.INCLUDE_SAMPLES.value, default=True
+            TreadmillServiceArgument.INCLUDE_SAMPLES.value, default=True
         ): cv.boolean,
     }
 )
@@ -52,10 +52,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions."""
 
     async def get_sessions(call: ServiceCall) -> ServiceResponse:
-        since = call.data.get(IFitServiceArgument.SINCE)
+        since = call.data.get(TreadmillServiceArgument.SINCE)
         if since is not None:
             since = dt_util.as_utc(since)
-        include_samples: bool = call.data[IFitServiceArgument.INCLUDE_SAMPLES]
+        include_samples: bool = call.data[TreadmillServiceArgument.INCLUDE_SAMPLES]
         treadmills: list[dict[str, Any]] = []
         for entry in loaded_entries(hass):
             coordinator = entry.runtime_data.coordinator
@@ -78,7 +78,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN,
-        IFitService.GET_SESSIONS.value,
+        TreadmillService.GET_SESSIONS.value,
         get_sessions,
         schema=GET_SESSIONS_SCHEMA,
         supports_response=SupportsResponse.ONLY,

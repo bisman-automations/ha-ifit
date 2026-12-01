@@ -2,7 +2,7 @@
 Pairing the TreadLink Console app with Home Assistant.
 
 Setup shows a short code and waits. The app, having found Home Assistant
-on the network, posts that code to the fixed local-only ``ifit_pair``
+on the network, posts that code to the fixed local-only ``treadmill_mgmt_pair``
 webhook; if it matches a waiting setup, Home Assistant answers with a new,
 private webhook ID that the console then sends its readings to.
 """

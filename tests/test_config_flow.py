@@ -12,7 +12,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
-from custom_components.ifit.const import CONF_CONSOLE_ID, DOMAIN
+from custom_components.treadmill_mgmt.const import CONF_CONSOLE_ID, DOMAIN
 from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
 from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import HomeAssistant
@@ -24,8 +24,8 @@ from .conftest import CONSOLE_ID, WEBHOOK_ID
 @pytest.fixture(autouse=True)
 def no_setup() -> Generator[None]:
     with (
-        patch("custom_components.ifit.async_setup_entry", return_value=True),
-        patch("custom_components.ifit.async_unload_entry", return_value=True),
+        patch("custom_components.treadmill_mgmt.async_setup_entry", return_value=True),
+        patch("custom_components.treadmill_mgmt.async_unload_entry", return_value=True),
     ):
         yield
 
@@ -52,7 +52,7 @@ async def pair(
     body: dict[str, Any],
 ) -> tuple[int, dict[str, Any]]:
     client = await hass_client_no_auth()
-    response = await client.post("/api/webhook/ifit_pair", json=body)
+    response = await client.post("/api/webhook/treadmill_mgmt_pair", json=body)
     await hass.async_block_till_done()
     text = await response.text()
     # Home Assistant answers 200 with no body for a webhook that isn't
@@ -113,7 +113,7 @@ async def test_too_many_wrong_codes(
 
 
 async def test_timeout(hass: HomeAssistant) -> None:
-    with patch("custom_components.ifit.config_flow.PAIRING_TIMEOUT", 0.01):
+    with patch("custom_components.treadmill_mgmt.config_flow.PAIRING_TIMEOUT", 0.01):
         result = await start(hass)
         await asyncio.sleep(0.05)
         await hass.async_block_till_done()

@@ -11,13 +11,13 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.const import EntityCategory
 
-from .entity import IFitEntity
+from .entity import TreadmillEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from .data import IFitConfigEntry
+    from .data import TreadmillConfigEntry
 
 PARALLEL_UPDATES = 0
 
@@ -40,21 +40,21 @@ RECEIVING = BinarySensorEntityDescription(
 
 async def async_setup_entry(
     hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
-    entry: IFitConfigEntry,
+    entry: TreadmillConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the binary sensors."""
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
         [
-            IFitRunningSensor(coordinator, RUNNING),
-            IFitReceivingSensor(coordinator, RECEIVING),
-            IFitLubricationDueSensor(coordinator, LUBRICATION_DUE),
+            TreadmillRunningSensor(coordinator, RUNNING),
+            TreadmillReceivingSensor(coordinator, RECEIVING),
+            TreadmillLubricationDueSensor(coordinator, LUBRICATION_DUE),
         ]
     )
 
 
-class IFitRunningSensor(IFitEntity, BinarySensorEntity):
+class TreadmillRunningSensor(TreadmillEntity, BinarySensorEntity):
     """On while the belt is moving."""
 
     @property
@@ -64,7 +64,7 @@ class IFitRunningSensor(IFitEntity, BinarySensorEntity):
         return None if speed is None else speed > 0
 
 
-class IFitReceivingSensor(IFitEntity, BinarySensorEntity):
+class TreadmillReceivingSensor(TreadmillEntity, BinarySensorEntity):
     """
     On while the console is broadcasting.
 
@@ -82,7 +82,7 @@ class IFitReceivingSensor(IFitEntity, BinarySensorEntity):
         return self.coordinator.receiving
 
 
-class IFitLubricationDueSensor(IFitEntity, BinarySensorEntity):
+class TreadmillLubricationDueSensor(TreadmillEntity, BinarySensorEntity):
     """On once the belt has run its lubrication interval (see the options)."""
 
     @property

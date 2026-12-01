@@ -13,15 +13,15 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.ifit.const import (
+from custom_components.treadmill_mgmt.const import (
     CONF_LUBE_HOURS,
     CONF_LUBE_KM,
     CONF_SILENT_DAYS,
     CONSOLE_RELEASES_URL,
     DOMAIN,
 )
-from custom_components.ifit.coordinator import meter_store_key
-from custom_components.ifit.meter import Meter
+from custom_components.treadmill_mgmt.coordinator import meter_store_key
+from custom_components.treadmill_mgmt.meter import Meter
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir

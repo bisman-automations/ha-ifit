@@ -7,13 +7,13 @@ from typing import TYPE_CHECKING
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
 
-from .entity import IFitEntity
+from .entity import TreadmillEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from .data import IFitConfigEntry
+    from .data import TreadmillConfigEntry
 
 PARALLEL_UPDATES = 0
 
@@ -26,16 +26,16 @@ LUBRICATED = ButtonEntityDescription(
 
 async def async_setup_entry(
     hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
-    entry: IFitConfigEntry,
+    entry: TreadmillConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the button."""
     async_add_entities(
-        [IFitLubricatedButton(entry.runtime_data.coordinator, LUBRICATED)]
+        [TreadmillLubricatedButton(entry.runtime_data.coordinator, LUBRICATED)]
     )
 
 
-class IFitLubricatedButton(IFitEntity, ButtonEntity):
+class TreadmillLubricatedButton(TreadmillEntity, ButtonEntity):
     """
     Start counting towards the next belt lubrication.
 

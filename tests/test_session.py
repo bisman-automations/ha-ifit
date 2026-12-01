@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from custom_components.ifit.session import IDLE_TIMEOUT, SessionTracker
+from custom_components.treadmill_mgmt.session import IDLE_TIMEOUT, SessionTracker
 
 T0 = datetime(2026, 11, 30, 6, 0, tzinfo=UTC)
 

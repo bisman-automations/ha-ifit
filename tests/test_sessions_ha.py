@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.ifit.const import DOMAIN, EVENT_WORKOUT_FINISHED, STALE_AFTER
+from custom_components.treadmill_mgmt.const import (
+    DOMAIN,
+    EVENT_WORKOUT_FINISHED,
+    STALE_AFTER,
+)
 from homeassistant.core import Event, HomeAssistant
 
 from .conftest import Send

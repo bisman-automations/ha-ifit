@@ -23,7 +23,7 @@ combine-as-imports = true
 split-on-trailing-comma = false
 
 [tool.coverage.run]
-source = ["custom_components/ifit"]
+source = ["custom_components/treadmill_mgmt"]
 
 [tool.coverage.report]
 show_missing = true

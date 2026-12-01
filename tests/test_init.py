@@ -11,8 +11,8 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.ifit.const import DOMAIN, STALE_AFTER
-from custom_components.ifit.models import ConsoleState
+from custom_components.treadmill_mgmt.const import STALE_AFTER
+from custom_components.treadmill_mgmt.models import ConsoleState
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -64,7 +64,7 @@ async def test_entities_while_off(
     (device,) = dr.async_entries_for_config_entry(
         dr.async_get(hass), mock_config_entry.entry_id
     )
-    assert device.manufacturer == "iFIT"
+    assert device.model == "TreadLink Console"
 
 
 async def test_readings_drive_entities(
@@ -125,13 +125,3 @@ async def test_unload_removes_webhook(
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
     await send(speed_kph=5.0)
     assert hass.states.get(SPEED).state == STATE_UNAVAILABLE
-
-
-@pytest.mark.parametrize("version", [1, 2])
-async def test_old_entries_are_not_migrated(hass: HomeAssistant, version: int) -> None:
-    old = MockConfigEntry(
-        domain=DOMAIN, unique_id="old", version=version, data={"host": "192.0.2.10"}
-    )
-    old.add_to_hass(hass)
-    await hass.config_entries.async_setup(old.entry_id)
-    assert old.state is ConfigEntryState.MIGRATION_ERROR

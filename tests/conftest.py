@@ -1,4 +1,4 @@
-"""Fixtures for the iFIT Treadmill tests."""
+"""Fixtures for the Treadmill Mgmt tests."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
-from custom_components.ifit.const import CONF_CONSOLE_ID, DOMAIN
+from custom_components.treadmill_mgmt.const import CONF_CONSOLE_ID, DOMAIN
 from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import HomeAssistant
 
@@ -31,7 +31,7 @@ def mock_config_entry() -> MockConfigEntry:
         domain=DOMAIN,
         title="Treadmill",
         unique_id=CONSOLE_ID,
-        version=3,
+        version=1,
         data={CONF_CONSOLE_ID: CONSOLE_ID, CONF_WEBHOOK_ID: WEBHOOK_ID},
     )
 

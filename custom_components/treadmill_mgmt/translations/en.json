@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "iFIT Treadmill",
+        "title": "Treadmill Mgmt",
         "description": "Install the TreadLink Console app on the treadmill's console first (see the README). Switch the treadmill on, then select Submit to get a pairing code."
       },
       "reconfigure": {
@@ -103,7 +103,7 @@
         "data_description": {
           "lube_km": "Distance on the belt, in kilometres, between lubrications.",
           "lube_hours": "Hours the belt has moved between lubrications.",
-          "silent_days": "Days without any data before Home Assistant raises a repair. iFIT software updates can remove TreadLink Console from the console. 0 turns the warning off."
+          "silent_days": "Days without any data before Home Assistant raises a repair. Updates to the treadmill's own software can remove TreadLink Console. 0 turns the warning off."
         }
       }
     }
@@ -111,7 +111,7 @@
   "issues": {
     "console_silent": {
       "title": "{name} hasn't sent anything for {days} days",
-      "description": "Home Assistant hasn't heard from TreadLink Console on {name} for {days} days.\n\nIf the treadmill has been switched on in that time, an iFIT software update may have removed the app. Reinstall it over ADB (see Learn more); it keeps working with Home Assistant if its pairing survived, otherwise choose **Reconfigure** on the integration and pair again.\n\nIf the treadmill has just been off, ignore this: it clears as soon as the treadmill sends data. You can change or turn off this warning in the integration's options."
+      "description": "Home Assistant hasn't heard from TreadLink Console on {name} for {days} days.\n\nIf the treadmill has been switched on in that time, an update to the treadmill's own software may have removed the app. Reinstall it over ADB (see Learn more); it keeps working with Home Assistant if its pairing survived, otherwise choose **Reconfigure** on the integration and pair again.\n\nIf the treadmill has just been off, ignore this: it clears as soon as the treadmill sends data. You can change or turn off this warning in the integration's options."
     }
   }
 }

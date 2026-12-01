@@ -1,4 +1,4 @@
-// Tests for the Treadmill sidebar panel (custom_components/ifit/frontend).
+// Tests for the Treadmill sidebar panel (custom_components/treadmill_mgmt/frontend).
 //
 // The panel is a plain web component; it runs in Node with a tiny stand-in
 // for HTMLElement. Home Assistant is a fake `hass`.
@@ -18,8 +18,8 @@ globalThis.HTMLElement = class {
   }
 };
 
-const { IFitTreadmillPanel, esc, units, duration, dailyChart, sessionChart, speedKph } = await import(
-  "../custom_components/ifit/frontend/ifit-treadmill-panel.js"
+const { TreadmillMgmtPanel, esc, units, duration, dailyChart, sessionChart, speedKph } = await import(
+  "../custom_components/treadmill_mgmt/frontend/treadmill-mgmt-panel.js"
 );
 
 const OVERVIEW = {
@@ -76,15 +76,15 @@ function fakeHass({ imperial = false, receiving = "on" } = {}) {
     connection: { subscribeEvents: () => Promise.resolve(() => {}) },
     callWS: async (msg) => {
       calls.push(msg);
-      if (msg.type === "ifit/overview") return OVERVIEW;
-      if (msg.type === "ifit/session") return { id: msg.session_id, samples: [[0, 6, 1, 0], [10, 7, 2, 0.02], [20, 8, 0, 0.04]] };
+      if (msg.type === "treadmill_mgmt/overview") return OVERVIEW;
+      if (msg.type === "treadmill_mgmt/session") return { id: msg.session_id, samples: [[0, 6, 1, 0], [10, 7, 2, 0.02], [20, 8, 0, 0.04]] };
       throw new Error("unknown");
     },
   };
 }
 
 async function panelWith(hass) {
-  const panel = new IFitTreadmillPanel();
+  const panel = new TreadmillMgmtPanel();
   panel.hass = hass;
   await new Promise((r) => setTimeout(r, 0));
   return panel;
@@ -150,7 +150,7 @@ test("opening a workout loads and draws it", async () => {
   const panel = await panelWith(hass);
   await panel._toggleWorkout("s1");
   const html = panel.renderBody();
-  assert.ok(hass.calls.some((c) => c.type === "ifit/session" && c.session_id === "s1" && c.entry_id === "entry1"));
+  assert.ok(hass.calls.some((c) => c.type === "treadmill_mgmt/session" && c.session_id === "s1" && c.entry_id === "entry1"));
   assert.match(html, /<svg class="chart workout"/);
   assert.match(html, /Top speed 8\.0 km\/h/);
   await panel._toggleWorkout("s1");

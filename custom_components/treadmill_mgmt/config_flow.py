@@ -1,4 +1,4 @@
-"""Config flow for the iFIT Treadmill integration."""
+"""Config flow for the Treadmill Mgmt integration."""
 
 from __future__ import annotations
 
@@ -38,16 +38,16 @@ if TYPE_CHECKING:
     from .pairing import Pairing
 
 
-class IFitConfigFlow(ConfigFlow, domain=DOMAIN):
+class TreadmillConfigFlow(ConfigFlow, domain=DOMAIN):
     """Pair a treadmill running the TreadLink Console app."""
 
-    VERSION = 3
+    VERSION = 1
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> IFitOptionsFlow:  # noqa: ARG004 Unused static method argument: `config_entry`
+    def async_get_options_flow(config_entry: ConfigEntry) -> TreadmillOptionsFlow:  # noqa: ARG004 Unused static method argument: `config_entry`
         """Maintenance and warning options."""
-        return IFitOptionsFlow()
+        return TreadmillOptionsFlow()
 
     def __init__(self) -> None:
         """Nothing waiting yet."""
@@ -174,7 +174,7 @@ OPTIONS_SCHEMA = vol.Schema(
 )
 
 
-class IFitOptionsFlow(OptionsFlow):
+class TreadmillOptionsFlow(OptionsFlow):
     """Belt lubrication intervals and when to warn about a silent console."""
 
     async def async_step_init(

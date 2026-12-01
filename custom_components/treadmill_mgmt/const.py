@@ -1,17 +1,17 @@
-"""Constants for the iFIT Treadmill integration."""
+"""Constants for the Treadmill Mgmt integration."""
 
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
 
-DOMAIN = "ifit"
+DOMAIN = "treadmill_mgmt"
 
 CONF_CONSOLE_ID = "console_id"
 
-EVENT_WORKOUT_FINISHED = "ifit_workout_finished"
+EVENT_WORKOUT_FINISHED = "treadmill_mgmt_workout_finished"
 
 # The fixed, local-only webhook the TreadLink Console app pairs through.
-PAIR_WEBHOOK_ID = "ifit_pair"
+PAIR_WEBHOOK_ID = "treadmill_mgmt_pair"
 
 # Seconds a pairing code stays valid while setup waits for the console.
 PAIRING_TIMEOUT = 600

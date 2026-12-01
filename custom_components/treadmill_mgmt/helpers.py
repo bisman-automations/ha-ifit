@@ -13,10 +13,10 @@ from .const import DOMAIN
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import IFitConfigEntry
+    from .data import TreadmillConfigEntry
 
 
-def loaded_entries(hass: HomeAssistant) -> list[IFitConfigEntry]:
+def loaded_entries(hass: HomeAssistant) -> list[TreadmillConfigEntry]:
     """Config entries that are set up (have a coordinator)."""
     return [
         entry
@@ -25,7 +25,9 @@ def loaded_entries(hass: HomeAssistant) -> list[IFitConfigEntry]:
     ]
 
 
-def entity_ids(hass: HomeAssistant, entry: IFitConfigEntry) -> dict[str, str | None]:
+def entity_ids(
+    hass: HomeAssistant, entry: TreadmillConfigEntry
+) -> dict[str, str | None]:
     """The treadmill's entity IDs, by role."""
     registry = er.async_get(hass)
 

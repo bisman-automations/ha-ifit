@@ -13,8 +13,8 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 PANEL_URL_PATH = "treadmill"
-STATIC_URL = "/ifit_static"
-PANEL_COMPONENT = "ifit-treadmill-panel"
+STATIC_URL = "/treadmill_mgmt_static"
+PANEL_COMPONENT = "treadmill-mgmt-panel"
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 _REGISTERED = f"{DOMAIN}_panel_registered"
 
@@ -50,7 +50,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         sidebar_title="Treadmill",
         sidebar_icon="mdi:run-fast",
         # The version busts the browser cache after an update.
-        module_url=f"{STATIC_URL}/ifit-treadmill-panel.js?v={version}",
+        module_url=f"{STATIC_URL}/treadmill-mgmt-panel.js?v={version}",
         require_admin=False,
         config={},
     )

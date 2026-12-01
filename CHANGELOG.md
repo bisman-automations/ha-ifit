@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-01
+
+### Changed
+
+- Renamed to **Treadmill Mgmt** (repository `ha-treadmill-mgmt`, domain `treadmill_mgmt`). This is a new integration: delete the old treadmill entry and integration, install Treadmill Mgmt and pair again (see the README's upgrade steps). Entity IDs, the `treadmill_mgmt.get_sessions` action, the `treadmill_mgmt_workout_finished` event and the panel's websocket commands all use the new name. Needs TreadLink Console 0.3.0 or newer, which pairs through the new name.
+- The device no longer names a manufacturer; its model is TreadLink Console.
+
+### Removed
+
+- Workouts, odometer and lubrication totals from 2.x are not carried over.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added
@@ -77,11 +88,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hold connection switch, to let another app (the iFIT Health app, the iFIT app) connect to the treadmill.
 - Read-only by design: never changes speed or incline, and never starts or stops the belt.
 
-[2.1.0]: https://github.com/bisman-automations/ha-ifit/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/bisman-automations/ha-ifit/compare/v1.1.1...v2.0.0
-[1.1.1]: https://github.com/bisman-automations/ha-ifit/compare/v1.1.0...v1.1.1
-[1.1.0]: https://github.com/bisman-automations/ha-ifit/compare/v1.0.1...v1.1.0
-[1.0.1]: https://github.com/bisman-automations/ha-ifit/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/bisman-automations/ha-ifit/compare/v0.1.1...v1.0.0
-[0.1.1]: https://github.com/bisman-automations/ha-ifit/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/bisman-automations/ha-ifit/releases/tag/v0.1.0
+[3.0.0]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v2.1.0...v3.0.0
+[2.1.0]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v1.1.1...v2.0.0
+[1.1.1]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v1.0.1...v1.1.0
+[1.0.1]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v0.1.1...v1.0.0
+[0.1.1]: https://github.com/bisman-automations/ha-treadmill-mgmt/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/bisman-automations/ha-treadmill-mgmt/releases/tag/v0.1.0

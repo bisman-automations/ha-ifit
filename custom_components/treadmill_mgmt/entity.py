@@ -1,4 +1,4 @@
-"""Base entity for the iFIT Treadmill integration."""
+"""Base entity for the Treadmill Mgmt integration."""
 
 from __future__ import annotations
 
@@ -10,17 +10,17 @@ from homeassistant.helpers.entity import Entity, EntityDescription
 from .const import DOMAIN
 
 if TYPE_CHECKING:
-    from .coordinator import IFitCoordinator
+    from .coordinator import TreadmillCoordinator
 
 
-class IFitEntity(Entity):
+class TreadmillEntity(Entity):
     """An entity fed by the console's readings."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
 
     def __init__(
-        self, coordinator: IFitCoordinator, description: EntityDescription
+        self, coordinator: TreadmillCoordinator, description: EntityDescription
     ) -> None:
         """Attach the entity to the treadmill's device."""
         self.coordinator = coordinator
@@ -30,8 +30,7 @@ class IFitEntity(Entity):
         self._attr_unique_id = f"{entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
-            manufacturer="iFIT",
-            model="Treadmill (TreadLink Console)",
+            model="TreadLink Console",
             name=coordinator.entry.title,
         )
 

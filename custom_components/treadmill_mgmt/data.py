@@ -1,4 +1,4 @@
-"""Runtime data for the iFIT Treadmill integration."""
+"""Runtime data for the Treadmill Mgmt integration."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .coordinator import IFitCoordinator
+    from .coordinator import TreadmillCoordinator
 
 
-type IFitConfigEntry = ConfigEntry[IFitData]
+type TreadmillConfigEntry = ConfigEntry[TreadmillData]
 
 
 @dataclass
-class IFitData:
+class TreadmillData:
     """Objects kept for the lifetime of a config entry."""
 
-    coordinator: IFitCoordinator
+    coordinator: TreadmillCoordinator

@@ -14,7 +14,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE, UnitOfLength, UnitOfSpeed, UnitOfTime
 from homeassistant.util import dt as dt_util
 
-from .entity import IFitEntity
+from .entity import TreadmillEntity
 from .stats import local_start
 
 if TYPE_CHECKING:
@@ -24,25 +24,25 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from .coordinator import IFitCoordinator
-    from .data import IFitConfigEntry
+    from .coordinator import TreadmillCoordinator
+    from .data import TreadmillConfigEntry
 
 PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
-class IFitSensorEntityDescription(SensorEntityDescription):
-    """Describes an iFIT sensor."""
+class TreadmillSensorEntityDescription(SensorEntityDescription):
+    """Describes a treadmill sensor."""
 
-    value_fn: Callable[[IFitCoordinator], Any]
+    value_fn: Callable[[TreadmillCoordinator], Any]
     # Totals kept across restarts stay available while the treadmill is off.
     always_available: bool = False
     # For daily and weekly totals: the start of the current period.
     period: str | None = None
 
 
-SENSORS: tuple[IFitSensorEntityDescription, ...] = (
-    IFitSensorEntityDescription(
+SENSORS: tuple[TreadmillSensorEntityDescription, ...] = (
+    TreadmillSensorEntityDescription(
         key="speed",
         translation_key="speed",
         device_class=SensorDeviceClass.SPEED,
@@ -51,7 +51,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         suggested_display_precision=1,
         value_fn=lambda c: c.state.speed_kph,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="incline",
         translation_key="incline",
         native_unit_of_measurement=PERCENTAGE,
@@ -59,7 +59,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         suggested_display_precision=1,
         value_fn=lambda c: c.state.incline_percent,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="heart_rate",
         translation_key="heart_rate",
         native_unit_of_measurement="bpm",
@@ -67,7 +67,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         suggested_display_precision=0,
         value_fn=lambda c: c.state.heart_rate_bpm,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="session_distance",
         translation_key="session_distance",
         device_class=SensorDeviceClass.DISTANCE,
@@ -76,7 +76,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         suggested_display_precision=2,
         value_fn=lambda c: c.distance_km,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="distance_today",
         translation_key="distance_today",
         device_class=SensorDeviceClass.DISTANCE,
@@ -87,7 +87,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         always_available=True,
         period="day",
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="distance_this_week",
         translation_key="distance_this_week",
         device_class=SensorDeviceClass.DISTANCE,
@@ -98,7 +98,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         always_available=True,
         period="week",
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="odometer",
         translation_key="odometer",
         device_class=SensorDeviceClass.DISTANCE,
@@ -108,7 +108,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         value_fn=lambda c: round(c.meter.odometer_km, 3),
         always_available=True,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="belt_hours",
         translation_key="belt_hours",
         device_class=SensorDeviceClass.DURATION,
@@ -118,7 +118,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         value_fn=lambda c: round(c.meter.belt_s / 3600, 3),
         always_available=True,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="distance_since_lubrication",
         translation_key="distance_since_lubrication",
         device_class=SensorDeviceClass.DISTANCE,
@@ -128,7 +128,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         value_fn=lambda c: round(c.meter.km_since_lube, 3),
         always_available=True,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="belt_hours_since_lubrication",
         translation_key="belt_hours_since_lubrication",
         device_class=SensorDeviceClass.DURATION,
@@ -138,7 +138,7 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
         value_fn=lambda c: round(c.meter.hours_since_lube, 3),
         always_available=True,
     ),
-    IFitSensorEntityDescription(
+    TreadmillSensorEntityDescription(
         key="last_lubricated",
         translation_key="last_lubricated",
         device_class=SensorDeviceClass.TIMESTAMP,
@@ -150,18 +150,20 @@ SENSORS: tuple[IFitSensorEntityDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
-    entry: IFitConfigEntry,
+    entry: TreadmillConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data.coordinator
-    async_add_entities(IFitSensor(coordinator, description) for description in SENSORS)
+    async_add_entities(
+        TreadmillSensor(coordinator, description) for description in SENSORS
+    )
 
 
-class IFitSensor(IFitEntity, SensorEntity):
+class TreadmillSensor(TreadmillEntity, SensorEntity):
     """A treadmill telemetry sensor."""
 
-    entity_description: IFitSensorEntityDescription
+    entity_description: TreadmillSensorEntityDescription
 
     @property
     def available(self) -> bool:

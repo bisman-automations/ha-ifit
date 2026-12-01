@@ -1,5 +1,5 @@
 {
-    "name": "bisman-automations/ha-ifit",
+    "name": "bisman-automations/ha-treadmill-mgmt",
     "image": "mcr.microsoft.com/devcontainers/base:debian",
     "postCreateCommand": "scripts/setup",
     "forwardPorts": [

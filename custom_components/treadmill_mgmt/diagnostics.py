@@ -1,4 +1,4 @@
-"""Diagnostics for the iFIT Treadmill integration."""
+"""Diagnostics for the Treadmill Mgmt integration."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from homeassistant.const import CONF_WEBHOOK_ID
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import IFitConfigEntry
+    from .data import TreadmillConfigEntry
 
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
-    entry: IFitConfigEntry,
+    entry: TreadmillConfigEntry,
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator = entry.runtime_data.coordinator

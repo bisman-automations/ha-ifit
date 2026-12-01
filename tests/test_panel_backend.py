@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.ifit.const import STALE_AFTER
-from custom_components.ifit.stats import daily_distance, period_starts, totals
+from custom_components.treadmill_mgmt.const import STALE_AFTER
+from custom_components.treadmill_mgmt.stats import daily_distance, period_starts, totals
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -85,7 +85,7 @@ async def test_overview_and_session(
     await hass.async_block_till_done()
 
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": "ifit/overview"})
+    await client.send_json_auto_id({"type": "treadmill_mgmt/overview"})
     result = (await client.receive_json())["result"]
     (treadmill,) = result["treadmills"]
     assert treadmill["receiving"] is True
@@ -98,7 +98,7 @@ async def test_overview_and_session(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    await client.send_json_auto_id({"type": "ifit/overview"})
+    await client.send_json_auto_id({"type": "treadmill_mgmt/overview"})
     (treadmill,) = (await client.receive_json())["result"]["treadmills"]
     assert treadmill["active"] is None
     assert treadmill["totals"]["all"]["workouts"] == 1
@@ -109,7 +109,7 @@ async def test_overview_and_session(
 
     await client.send_json_auto_id(
         {
-            "type": "ifit/session",
+            "type": "treadmill_mgmt/session",
             "entry_id": mock_config_entry.entry_id,
             "session_id": recent["id"],
         }
@@ -120,7 +120,7 @@ async def test_overview_and_session(
 
     await client.send_json_auto_id(
         {
-            "type": "ifit/session",
+            "type": "treadmill_mgmt/session",
             "entry_id": mock_config_entry.entry_id,
             "session_id": "nope",
         }

@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="custom_components/ifit/brand/icon.png" alt="iFIT Treadmill" width="128">
+  <img src="custom_components/treadmill_mgmt/brand/icon.png" alt="Treadmill Mgmt" width="128">
 </p>
 
-# iFIT Treadmill
+# Treadmill Mgmt
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-blue.svg)](https://www.home-assistant.io/)
-[![GitHub Release](https://img.shields.io/github/v/release/bisman-automations/ha-ifit)](https://github.com/bisman-automations/ha-ifit/releases)
-[![Test](https://github.com/bisman-automations/ha-ifit/actions/workflows/test.yml/badge.svg)](https://github.com/bisman-automations/ha-ifit/actions/workflows/test.yml)
-[![Validate](https://github.com/bisman-automations/ha-ifit/actions/workflows/validate.yml/badge.svg)](https://github.com/bisman-automations/ha-ifit/actions/workflows/validate.yml)
-[![License](https://img.shields.io/github/license/bisman-automations/ha-ifit)](LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/bisman-automations/ha-treadmill-mgmt)](https://github.com/bisman-automations/ha-treadmill-mgmt/releases)
+[![Test](https://github.com/bisman-automations/ha-treadmill-mgmt/actions/workflows/test.yml/badge.svg)](https://github.com/bisman-automations/ha-treadmill-mgmt/actions/workflows/test.yml)
+[![Validate](https://github.com/bisman-automations/ha-treadmill-mgmt/actions/workflows/validate.yml/badge.svg)](https://github.com/bisman-automations/ha-treadmill-mgmt/actions/workflows/validate.yml)
+[![License](https://img.shields.io/github/license/bisman-automations/ha-treadmill-mgmt)](LICENSE)
 
-Live speed, incline, heart rate and distance from iFIT touchscreen
-treadmills (ProForm, NordicTrack) in Home Assistant, over your own Wi-Fi,
-with no cloud and no iFIT account. It records each workout, so the [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health)
+Live speed, incline, heart rate and distance from touchscreen treadmills
+in Home Assistant, over your own Wi-Fi, with no cloud and no fitness
+account. It records each workout, so the [Treadmill Healthlink](https://github.com/bisman-automations/treadmill-healthlink)
 app can save them to Apple Health.
 
 **Read-only by design.** This integration never changes speed or incline,
@@ -23,7 +23,7 @@ an automation should not be able to move it.
 ## Requirements
 
 - Home Assistant 2026.7 or newer, on the same network as the treadmill.
-- An iFIT touchscreen treadmill (ProForm, NordicTrack) with the
+- A treadmill whose touchscreen console is an Android tablet, with the
   [TreadLink Console](https://github.com/bisman-automations/treadlink-console)
   app installed on its console (see Setup).
 
@@ -31,33 +31,33 @@ an automation should not be able to move it.
 
 ### Marketplace (Home Assistant 2026.11 and newer, recommended)
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bisman-automations&repository=ha-ifit&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bisman-automations&repository=ha-treadmill-mgmt&category=integration)
 
-1. Open the Marketplace and search for **iFIT Treadmill**, or select the button above to open this repository in the Marketplace.
-2. Download **iFIT Treadmill** and restart Home Assistant.
+1. Open the Marketplace and search for **Treadmill Mgmt**, or select the button above to open this repository in the Marketplace.
+2. Download **Treadmill Mgmt** and restart Home Assistant.
 
-New versions show up under **Settings > Updates**. Already installed iFIT Treadmill with
+New versions show up under **Settings > Updates**. Already installed Treadmill Mgmt with
 HACS? There's nothing to do: Home Assistant moves it into the Marketplace the
 first time it starts on 2026.11.
 
 ### HACS (Home Assistant 2026.10 and older)
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bisman-automations&repository=ha-ifit&category=integration)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bisman-automations&repository=ha-treadmill-mgmt&category=integration)
 
-1. Open HACS and search for **iFIT Treadmill**, or select the button above to open this repository in HACS.
-2. Download **iFIT Treadmill** and restart Home Assistant.
+1. Open HACS and search for **Treadmill Mgmt**, or select the button above to open this repository in HACS.
+2. Download **Treadmill Mgmt** and restart Home Assistant.
 
 ### Custom repository
 
-If **iFIT Treadmill** does not appear in search:
+If **Treadmill Mgmt** does not appear in search:
 
-1. In HACS open the menu, choose **Custom repositories**, and add `https://github.com/bisman-automations/ha-ifit` as an **Integration**.
-2. Download **iFIT Treadmill** and restart Home Assistant.
+1. In HACS open the menu, choose **Custom repositories**, and add `https://github.com/bisman-automations/ha-treadmill-mgmt` as an **Integration**.
+2. Download **Treadmill Mgmt** and restart Home Assistant.
 
 ### Manual
 
-1. Download `ifit.zip` from the [latest release](https://github.com/bisman-automations/ha-ifit/releases/latest).
-2. Unzip it into `config/custom_components/ifit/` and restart Home Assistant.
+1. Download `treadmill_mgmt.zip` from the [latest release](https://github.com/bisman-automations/ha-treadmill-mgmt/releases/latest).
+2. Unzip it into `config/custom_components/treadmill_mgmt/` and restart Home Assistant.
 
 ## Setup
 
@@ -65,19 +65,19 @@ If **iFIT Treadmill** does not appear in search:
 
 The treadmill's console is an Android tablet. The
 [TreadLink Console](https://github.com/bisman-automations/treadlink-console)
-app runs on it, follows iFIT's own log for the live values, and sends them
+app runs on it, follows the treadmill software's own log for the live values, and sends them
 straight to Home Assistant on your network. Follow its README to install
 it over ADB.
 
-- iFIT software updates can remove the app; reinstall it if data stops.
+- Updates to the treadmill's own software can remove the app; reinstall it if data stops.
 - The app only reads. It has no way to change speed or incline.
 
 ### 2. Add the integration and pair
 
-[![Open your Home Assistant instance and start setting up iFIT Treadmill.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ifit)
+[![Open your Home Assistant instance and start setting up Treadmill Mgmt.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=treadmill_mgmt)
 
 1. Select the button above, or go to **Settings > Devices & services > Add
-   integration** and search for **iFIT Treadmill**, then select **Submit**.
+   integration** and search for **Treadmill Mgmt**, then select **Submit**.
 2. Home Assistant shows a six-character code and waits for 10 minutes.
 3. On the treadmill, open TreadLink Console. It finds Home Assistant on the
    network (or enter its address, for example `http://homeassistant.local:8123`).
@@ -90,13 +90,21 @@ network, never through Home Assistant Cloud.
 To pair again (for example after reinstalling the app), open the
 integration's menu and choose **Reconfigure**.
 
-### Upgrading from 1.x
+### Upgrading from 2.x
 
-Version 2.0 no longer uses QZ Companion. Install TreadLink Console on the
-treadmill, delete the old **iFIT Treadmill** entry (it shows a migration
-error), and add the treadmill again as above. You can uninstall QZ
-Companion afterwards. Workouts recorded by 1.x are removed with the old
-entry; the ones already in Apple Health stay there.
+Before 3.0 this integration had a different name and domain, so 3.0 is
+added as a new integration:
+
+1. Update TreadLink Console on the treadmill to 0.3.0 or newer.
+2. In Home Assistant, delete the old treadmill entry, then remove the old
+   integration from HACS (or delete its folder, `custom_components/ifit`)
+   and restart.
+3. Install **Treadmill Mgmt** and add the treadmill as above.
+
+Workouts and totals recorded by 2.x are not carried over; the ones already
+in Apple Health stay there. Entity IDs, the `get_sessions` action and the
+workout-finished event now start with `treadmill_mgmt`, so update any
+automations and dashboards that used the old names.
 
 ## Entities
 
@@ -128,8 +136,8 @@ On the integration's page, choose **Configure**:
   hours) are a starting point; check your treadmill's manual. 0 turns one
   off.
 - **Warn when the treadmill hasn't sent anything for:** after this many days
-  without data (default 7), Home Assistant raises a repair, because an iFIT
-  software update may have removed TreadLink Console. It clears itself as
+  without data (default 7), Home Assistant raises a repair, because an update to the treadmill's
+  own software may have removed TreadLink Console. It clears itself as
   soon as data arrives. 0 turns it off.
 
 ## Treadmill dashboard
@@ -154,18 +162,18 @@ stopped for two minutes, or when the treadmill disconnects. Anything shorter
 than a minute or 50 m is ignored. Home Assistant keeps the last 100 workouts
 per treadmill.
 
-When a workout ends, the `ifit_workout_finished` event fires with its
+When a workout ends, the `treadmill_mgmt_workout_finished` event fires with its
 `start`, `end`, `duration_s`, `distance_km`, `avg_speed_kph`,
 `max_speed_kph` and `elevation_gain_m`. Use it in automations, for example
 to send yourself a summary.
 
-The **iFIT Treadmill: Get workouts** action (`ifit.get_sessions`) returns
+The **Treadmill Mgmt: Get workouts** action (`treadmill_mgmt.get_sessions`) returns
 the recorded workouts, optionally only those after a given time, with
 speed, incline and distance every 10 seconds.
 
 ### Apple Health
 
-The [Treadmill Healthlink](https://github.com/bisman-automations/ifit-health) iOS and
+The [Treadmill Healthlink](https://github.com/bisman-automations/treadmill-healthlink) iOS and
 Apple Watch app reads workouts from this action and saves them to Apple
 Health. It can also run a live workout on your Apple Watch, following this
 integration's speed and distance.
@@ -173,7 +181,7 @@ integration's speed and distance.
 ## Things to know
 
 - **Nothing is sent to the treadmill.** The console sends to Home Assistant,
-  never the other way round, so the iFIT app keeps working as normal.
+  never the other way round, so the treadmill's own app keeps working as normal.
 - **Off means quiet:** the treadmill counts as off once nothing has arrived
   for 30 seconds.
 - **Update check:** the TreadLink Console update entity asks GitHub for the
@@ -183,7 +191,7 @@ integration's speed and distance.
 
 ## How it works
 
-TreadLink Console follows iFIT's own log on the console and posts the
+TreadLink Console follows the treadmill software's own log on the console and posts the
 latest speed, incline, heart rate and so on as JSON to the treadmill's
 webhook, about once a second while anything changes and every 10 seconds
 otherwise. Home Assistant records the values; there is no polling of the
@@ -200,7 +208,7 @@ Home Assistant's storage, so they survive restarts.
   (Reconfigure).
 - **Debug logs:** on the integration's page choose **Enable debug logging**,
   reproduce the problem, then **Disable debug logging** to download the log.
-- Report problems at [Issues](https://github.com/bisman-automations/ha-ifit/issues).
+- Report problems at [Issues](https://github.com/bisman-automations/ha-treadmill-mgmt/issues).
 
 ## Development
 
@@ -218,6 +226,5 @@ and runs hassfest and the HACS checks. Releases are drafted automatically from
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). ProForm, NordicTrack, Freemotion and iFIT
-are trademarks of iFIT Inc.; this project is not affiliated with or endorsed
-by them.
+[GPL-3.0-or-later](LICENSE). Not affiliated with or endorsed by any
+treadmill maker.

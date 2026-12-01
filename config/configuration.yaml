@@ -9,5 +9,4 @@ homeassistant:
 logger:
   default: info
   logs:
-    custom_components.ifit
-    ifit_ble: debug: debug
+    custom_components.treadmill_mgmt: debug

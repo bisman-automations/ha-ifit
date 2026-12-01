@@ -17,13 +17,13 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import CONSOLE_RELEASES_URL, CONSOLE_REPO_URL, LOGGER
-from .entity import IFitEntity
+from .entity import TreadmillEntity
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-    from .data import IFitConfigEntry
+    from .data import TreadmillConfigEntry
 
 PARALLEL_UPDATES = 1
 SCAN_INTERVAL = timedelta(hours=6)
@@ -38,14 +38,16 @@ CONSOLE_APP = UpdateEntityDescription(
 
 async def async_setup_entry(
     hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
-    entry: IFitConfigEntry,
+    entry: TreadmillConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the update entity."""
-    async_add_entities([IFitConsoleUpdate(entry.runtime_data.coordinator, CONSOLE_APP)])
+    async_add_entities(
+        [TreadmillConsoleUpdate(entry.runtime_data.coordinator, CONSOLE_APP)]
+    )
 
 
-class IFitConsoleUpdate(IFitEntity, UpdateEntity):
+class TreadmillConsoleUpdate(TreadmillEntity, UpdateEntity):
     """
     The TreadLink Console version on the treadmill against its latest release.
 
